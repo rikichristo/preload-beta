@@ -319,6 +319,28 @@ header.top{border-bottom:1px solid var(--line2)}
 .chips button[data-v="Wet"],.tag[data-v="Wet"]{border:2px solid #1F6FE0}
 [data-v="Super Soft"]{border:2px solid #7B3FBF!important}[data-v="Wet"]{border:2px solid #1F6FE0!important}
 footer{color:var(--faint)}
+/* timing */
+.tcard>summary{list-style:none;cursor:pointer;display:grid;gap:8px}.tcard>summary::-webkit-details-marker{display:none}
+.tcard>summary .card-h{display:flex;align-items:baseline;gap:10px}
+.tcard>summary .card-h::after{content:"Show";margin-left:auto;font-size:.78rem;font-weight:700;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:3px 10px}
+.tcard[open]>summary .card-h::after{content:"Hide"}
+.tcard{display:grid;gap:12px}.tcard .btn{justify-self:start}
+.tsum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem;color:var(--muted)}.tsum b{color:var(--ink);font-family:var(--mono);font-weight:600}
+.ttabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.ttabs button{flex:none;font:inherit;font-size:.82rem;font-weight:600;background:var(--panel);color:var(--soft);border:1px solid var(--line2);border-radius:999px;padding:7px 13px;cursor:pointer;min-height:36px}
+.ttabs button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tsheet{display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.trow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.trow:last-child{border-bottom:0}
+.trow.me{background:#F6F1E4;box-shadow:inset 4px 0 0 var(--gold)}
+.tp{font-family:var(--mono);font-weight:600;color:var(--muted);text-align:right}
+.tn{display:grid;min-width:0}.tn b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tn b i{font-style:normal;color:var(--muted);font-family:var(--mono);font-size:.8rem}
+.tn small,.tt small{color:var(--muted);font-size:.74rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt{display:grid;text-align:right;white-space:nowrap}.tt b{font-family:var(--mono);font-weight:600}
+.tbar{grid-column:2/-1;height:5px;background:var(--line);border-radius:999px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--faint);border-radius:999px}
+.trow.me .tbar i{background:var(--gold)}.trow:first-child .tbar i{background:var(--ink)}
+.tprev{display:grid;gap:8px}
+#tmPaste{width:100%;font-family:var(--mono);font-size:.82rem}
 .step b,.who b,.drow .h b,.card-h h2,.eitem b{font-family:var(--display);font-weight:800!important;letter-spacing:.01em}
 .login p{text-align:left}
 
@@ -524,6 +546,7 @@ function route(){
   if(h[0]==="b"&&h[1]&&h[2]&&KINDS[h[3]]) return renderBrief(h[1],h[2],h[3],h[4]);
   if(h[0]==="notes") return h[1]?renderNote(h[1]):renderNotes();
   if(h[0]==="lists") return renderLists();
+  if(h[0]==="times"&&h[1]) return renderTimes(h[1]);
   if(h[0]==="newev"){ if(!X.ef||X.ef.id) X.ef=null; return renderEvForm(null); }
   if(h[0]==="edev"&&h[1]) return renderEvForm(h[1]);
   if(h[0]==="account"){ $("#main").innerHTML=`<div class="noprint"><a class="link" href="#/">← Home</a></div>`+accountHTML(); return; }
@@ -554,7 +577,7 @@ function renderDriverHome(){
   const list=eventsFor(d); let e=list.find(x=>x.id===S.evSel)||defaultEvent(list);
   if(!e){ $("#main").innerHTML=`${navHTML("ev")}<div class="notice"><b>No events yet.</b><span>Riki will add the next one, or add your own.</span><a class="btn primary" href="#/newev">+ Add event</a></div>`; return; }
   $("#main").innerHTML=`${navHTML("ev")}<div class="evbar">${evPicker(list,e.id)}<a class="btn sm" href="#/newev">+ Add event</a></div>${evHead(e)}${e.owner_driver_id===d.id?`<div class="noprint" style="margin-top:-6px"><a class="link" href="#/edev/${e.id}">Edit this event</a></div>`:""}
-    <div class="steps">${Object.entries(KINDS).map(([k,K])=>{const b=brief(e.id,d.id,k);return `<a class="step" style="--c:${K.c};text-decoration:none" href="#/b/${e.id}/${d.id}/${k}"><span class="n">${K.n}</span><span><b>${K.title}</b><small>${K.sub}</small></span>${statusChip(b)}</a>`}).join("")}</div>${wxCardHolder(e)}${pushCard()}${bestLapsCard(e,[d])}`;
+    <div class="steps">${Object.entries(KINDS).map(([k,K])=>{const b=brief(e.id,d.id,k);return `<a class="step" style="--c:${K.c};text-decoration:none" href="#/b/${e.id}/${d.id}/${k}"><span class="n">${K.n}</span><span><b>${K.title}</b><small>${K.sub}</small></span>${statusChip(b)}</a>`}).join("")}</div>${timesCard(e)}${wxCardHolder(e)}${pushCard()}`;
   fillWxCard();
 }
 
@@ -568,7 +591,7 @@ function renderCoach(){
     <div class="card"><div class="card-h"><h2>${isEng()&&!isMgr()?(drs.length>1?"Your drivers":"Your driver"):"Drivers"}</h2><span class="eyebrow">Pre ${sent("pre")}/${drs.length} · Event ${sent("event")}/${drs.length} · Post ${sent("post")}/${drs.length}</span></div>
     <div class="grid">${drs.map(d=>`<div class="drow"><div class="h"><span class="no">${esc(d.car_no||d.full_name.split(" ").map(w=>w[0]).join(""))}</span><b>${esc(d.full_name)}</b>${isCoach()&&S.engOf[d.id]?`<small class="eng">Eng · ${esc(S.engOf[d.id].join(", "))}</small>`:""}</div>
       <div class="b3">${Object.entries(KINDS).map(([k,K])=>{const b=brief(e.id,d.id,k);return `<button style="--c:${K.c}" data-act="go" data-href="#/b/${e.id}/${d.id}/${k}" ${isEng()&&!(S.briefs[bkey(e.id,d.id,k)])?"disabled":""}><b>${K.title.replace("Post-Event ","Post ").replace("Pre-Event ","Pre ")}</b>${statusChip(b,true)}</button>`}).join("")}</div></div>`).join("")}</div></div>
-    ${bestLapsCard(e,drs)}${wxCardHolder(e)}${isEng()?`<div class="sendbox"><a class="btn" href="#/notes">${drs.length>1?"Drivers'":"Driver's"} notes</a></div>`:""}${isCoach()?`<div class="sendbox"><a class="btn" href="#/notes">Drivers' notes</a><a class="btn" href="#/newev">+ Add event</a>${e.owner_driver_id||e.created_by===S.user.id?`<a class="btn" href="#/edev/${e.id}">Edit event</a>`:""}</div>`:""}${pushCard()}
+    ${timesCard(e)}${bestLapsCard(e,drs)}${wxCardHolder(e)}${isEng()?`<div class="sendbox"><a class="btn" href="#/notes">${drs.length>1?"Drivers'":"Driver's"} notes</a></div>`:""}${isCoach()?`<div class="sendbox"><a class="btn" href="#/notes">Drivers' notes</a><a class="btn" href="#/newev">+ Add event</a>${e.owner_driver_id||e.created_by===S.user.id?`<a class="btn" href="#/edev/${e.id}">Edit event</a>`:""}</div>`:""}${pushCard()}
     <p class="muted" style="font-size:.82rem;margin:0">${isEng()?`Each brief appears here as soon as ${isMgr()?"the driver":"your driver"} presses Send. Tap a ✓ to read it.`:"Tap any brief to read it. You can edit too; drivers see your changes."}</p>`;
   fillWxCard();
 }
@@ -1103,6 +1126,75 @@ document.addEventListener("click",async ev=>{
   if(a==="ph-del"){ const p=$("#lb").dataset.p, t=X.lbT; const L=t&&phList(t); if(L){ const i=L.findIndex(x=>x.p===p); if(i>=0) L.splice(i,1); }
     sb.storage.from(PHB).remove([p]); lbClose(); if(t) phSave(t); return; }
 });
+
+/* ---------- Preload: timing accordion, full timesheet page, coach paste-in ---------- */
+const TM={sel:{},imp:{}};
+const F2TEAMS=["Rodin Motorsport","Campos Racing","MP Motorsport","Invicta Racing","Hitech TGR","Hitech","ART Grand Prix","Prema Racing","PREMA Racing","DAMS Lucas Oil","DAMS","Trident","TRIDENT","Van Amersfoort Racing","AIX Racing","LN4 Fusion"];
+const normT=t=>{t=String(t||"").trim().replace(/s$/,"");const m=t.match(/^(\d+)[m:](\d{1,2}\.\d{1,3})$/);return m?`${m[1]}:${m[2].padStart(6,"0")}`:t};
+const isRodin=r=>/rodin/i.test(r.team||"")||(S.drivers||[]).some(d=>NRM(r.name).split(/\s+/).includes(NRM(d.full_name.split(" ").slice(-1)[0])));
+function tSessions(e){return (e.sessions||[]).filter(x=>S.timing&&S.timing[e.id+"|"+x.key]&&(S.timing[e.id+"|"+x.key].rows||[]).length)}
+function tRows(e,key){
+  if(key!=="all"){const T=S.timing[e.id+"|"+key];return T?(T.rows||[]).slice().sort((a,b)=>(lapMs(a.best)??1e9)-(lapMs(b.best)??1e9)):[]}
+  const best={};tSessions(e).forEach(x=>(S.timing[e.id+"|"+x.key].rows||[]).forEach(r=>{const k=NRM(r.name);const ms=lapMs(r.best);
+    if(!best[k])best[k]={...r,laps:0,sess:""};best[k].laps+=(+r.laps||0);if(ms!=null&&(lapMs(best[k].best)==null||ms<lapMs(best[k].best)))Object.assign(best[k],{best:r.best,sess:x.label})}));
+  return Object.values(best).sort((a,b)=>(lapMs(a.best)??1e9)-(lapMs(b.best)??1e9))}
+function fmtGapMs(ms){return ms==null?"":ms===0?"":"+"+(ms/1000).toFixed(3)}
+function tTable(e,key,full){
+  const R=tRows(e,key);if(!R.length)return `<p class="muted" style="margin:0;font-size:.88rem">No times for this session yet.</p>`;
+  const p1=lapMs(R[0].best),worst=Math.max(...R.map(r=>lapMs(r.best)??p1)),span=Math.max(worst-p1,1);
+  return `<div class="tsheet">${R.map((r,i)=>{const ms=lapMs(r.best),g=ms==null?null:ms-p1,me=isRodin(r);
+    return `<div class="trow ${me?"me":""}"><span class="tp">${ms==null?"–":i+1}</span><span class="tn"><b>${r.no?`<i>#${esc(r.no)}</i> `:""}${esc(r.name||"")}</b><small>${esc(r.team||"")}${key==="all"&&r.sess?" · "+esc(r.sess):""}</small></span>
+      <span class="tt"><b>${esc(r.best||"No time")}</b><small>${g==null?"":g===0?"Fastest":fmtGapMs(g)}${r.laps?` · ${esc(r.laps)} laps`:""}</small></span>
+      ${full?`<span class="tbar" aria-hidden="true"><i style="width:${ms==null?0:Math.max(3,100-((g/span)*97)).toFixed(1)}%"></i></span>`:""}</div>`}).join("")}</div>`}
+function tTabs(e,cur,extra){const ss=tSessions(e);return `<div class="ttabs" role="tablist">${ss.map(x=>`<button data-tact="tsel" data-ev="${e.id}" data-v="${esc(x.key)}" aria-pressed="${cur===x.key}">${esc(x.label)}</button>`).join("")}${ss.length>1?`<button data-tact="tsel" data-ev="${e.id}" data-v="all" aria-pressed="${cur==="all"}">Combined</button>`:""}${extra||""}</div>`}
+function tCur(e){const ss=tSessions(e);let c=TM.sel[e.id];if(!c||(c!=="all"&&!ss.some(x=>x.key===c)))c=ss.length?ss[ss.length-1].key:null;return c}
+function timesCard(e){
+  if(!e)return "";const ss=tSessions(e),c=tCur(e),open=ls.get("tm-open")!==false;
+  const drs=isStaff()?S.drivers.filter(d=>(!e.driver_ids||e.driver_ids.includes(d.id))):[myDriver()].filter(Boolean);
+  const mine=drs.map(d=>{const L=ss.map(x=>tRow(e.id,x.key,d)).filter(r=>r&&lapMs(r.best));const b=L.sort((a,b)=>lapMs(a.best)-lapMs(b.best))[0];return {d,b}});
+  return `<details class="card tcard" ${open?"open":""} data-tm="${e.id}"><summary><span class="card-h"><h2>Timing</h2><span class="eyebrow">${ss.length?`${ss.length} session${ss.length>1?"s":""} · official`:"After each session"}</span></span><span class="tsum">${mine.map(({d,b})=>`<span>${drs.length>1?esc(d.full_name.split(" ").slice(-1)[0])+" ":""}<b>${b?esc(b.best):"–"}</b>${b?` P${esc(b.pos)}`:""}</span>`).join("")}</span></summary>
+    ${ss.length?`${tTabs(e,c)}${tTable(e,c,false)}<a class="btn" href="#/times/${e.id}">Full timesheet</a>`:`<p class="muted" style="margin:0;font-size:.88rem">Times appear here at the end of each session: your best lap, gap and position, and the full timesheet.</p>`}
+    ${isCoach()?`<a class="link" href="#/times/${e.id}">${ss.length?"Add or update a session's times":"Add a session's times"}</a>`:""}</details>`}
+function renderTimes(evId){
+  const e=S.events.find(x=>x.id===evId);if(!e){$("#main").innerHTML=`<div class="notice"><b>Not found.</b><a href="#/">Back</a></div>`;return}
+  const c=tCur(e),I=TM.imp;
+  const imp=isCoach()?`<div class="card"><div class="card-h"><h2>Add times</h2><span class="eyebrow">Coach only</span></div>
+    <p class="muted" style="margin:0;font-size:.88rem">Copy the classification from the timing screen or the results page (position, number, driver, team, time, gap, laps), paste it below and check the preview. Saving replaces that session's times and fills every driver's best lap, gap and position.</p>
+    <div class="ttabs">${(e.sessions||[]).map(x=>`<button data-tact="isel" data-v="${esc(x.key)}" aria-pressed="${I.sk===x.key}">${esc(x.label)}${S.timing[e.id+"|"+x.key]?" ✓":""}</button>`).join("")}</div>
+    <textarea id="tmPaste" rows="6" placeholder="1  Alex Dunne  Rodin Motorsport  1:37.153  84&#10;2  …">${esc(I.text||"")}</textarea>
+    ${I.rows?`<div class="tprev"><b>${I.rows.length} driver${I.rows.length===1?"":"s"} read</b>${I.rows.length?`<div class="tsheet">${I.rows.slice(0,40).map(r=>`<div class="trow ${isRodin(r)?"me":""}"><span class="tp">${esc(r.pos)}</span><span class="tn"><b>${r.no?`<i>#${esc(r.no)}</i> `:""}${esc(r.name)}</b><small>${esc(r.team)}</small></span><span class="tt"><b>${esc(r.best||"No time")}</b><small>${esc(r.gap||"")}${r.laps?` · ${esc(r.laps)} laps`:""}</small></span></div>`).join("")}</div>`:`<p class="muted" style="margin:0">Nothing recognised. Each line needs at least a driver and a lap time.</p>`}</div>`:""}
+    <div class="sendbox" style="border:0;padding:0"><button class="btn" data-tact="iread">Preview</button><button class="btn primary" data-tact="isave" ${I.rows&&I.rows.length&&I.sk?"":"disabled"}>Save ${I.sk?esc(((e.sessions||[]).find(x=>x.key===I.sk)||{}).label||""):"times"}</button></div></div>`:"";
+  $("#main").innerHTML=`<div class="noprint"><a class="link" href="#/">← ${esc(isStaff()?"All drivers":"My event")}</a></div>${evHead(e)}
+    <div class="card"><div class="card-h"><h2>Timesheet</h2><span class="eyebrow">Official · bar shows gap to P1</span></div>${tSessions(e).length?`${tTabs(e,c)}${tTable(e,c,true)}`:`<p class="muted" style="margin:0">No times yet. They appear here at the end of each session.</p>`}</div>${imp}`;
+  const ta=$("#tmPaste");if(ta)ta.addEventListener("input",()=>{TM.imp.text=ta.value});
+}
+function parseTiming(txt){
+  const out=[];String(txt||"").split(/\r?\n/).forEach(line=>{let L=line.replace(/ /g," ").trim();if(!L)return;
+    const tm=L.match(/\b(\d{1,2}[:m]\d{2}\.\d{3}s?)\b/);if(!tm)return;
+    const best=normT(tm[1]);const before=L.slice(0,tm.index).trim(),after=L.slice(tm.index+tm[0].length).trim();
+    let cells=before.split(/\t|\s{2,}|\|/).map(x=>x.trim()).filter(Boolean);
+    if(cells.length<=1)cells=before.split(/\s+/);
+    let pos="",no="";if(/^\d{1,2}$/.test(cells[0]||"")){pos=cells.shift()} if(/^#?\d{1,2}$/.test(cells[0]||"")){no=cells.shift().replace("#","")}
+    let rest=cells.join(" ").replace(/\b[A-Z]{3}\b(?=\s|$)/g,m=>/^(ART|DAMS|AIX|LN4|TGR|MP)$/.test(m)?m:"").replace(/\s+/g," ").trim();
+    let team="";for(const t of F2TEAMS){const i=rest.toLowerCase().indexOf(t.toLowerCase());if(i>0){team=rest.slice(i).trim();rest=rest.slice(0,i).trim();break}}
+    const nums=after.split(/\s+/).filter(Boolean);let gap="",laps="";
+    nums.forEach(x=>{if(/^\+?\d+\.\d{3}s?$/.test(x)&&!gap)gap=x.replace(/s$/,"").replace(/^(?!\+)/,"+");else if(/^\d{1,3}$/.test(x))laps=x});
+    if(rest)out.push({pos:pos||String(out.length+1),no,name:rest,team,best,gap,laps});});
+  out.sort((a,b)=>(lapMs(a.best)??1e9)-(lapMs(b.best)??1e9));
+  const p1=out.length?lapMs(out[0].best):null;out.forEach((r,i)=>{r.pos=i+1;const ms=lapMs(r.best);r.gap=i===0||ms==null?"":"+"+((ms-p1)/1000).toFixed(3)});
+  return out}
+document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-tact]");if(!b)return;const a=b.dataset.tact;
+  if(a==="tsel"){TM.sel[b.dataset.ev]=b.dataset.v;route();return}
+  const evId=S.route[1];
+  if(a==="isel"){TM.imp.sk=b.dataset.v;route();return}
+  if(a==="iread"){const ta=$("#tmPaste");TM.imp.text=ta?ta.value:"";TM.imp.rows=parseTiming(TM.imp.text);route();return}
+  if(a==="isave"){const I=TM.imp;if(!I.rows||!I.rows.length||!I.sk)return;b.disabled=true;b.textContent="Saving…";
+    const row={event_id:evId,session_key:I.sk,rows:I.rows,source:"paste",updated_at:new Date().toISOString()};
+    const {data,error}=await sb.from("rh_timing").upsert(row,{onConflict:"event_id,session_key"}).select().single();
+    if(error){toast("Couldn't save the times. Check signal and try again.");route();return}
+    S.timing[evId+"|"+I.sk]=data||row;TM.sel[evId]=I.sk;TM.imp={};toast("Times saved. Every driver's session page now shows them.");route();return}
+});
+document.addEventListener("toggle",ev=>{const d=ev.target;if(d.matches&&d.matches("details.tcard"))ls.set("tm-open",d.open)},true);
 
 
 </script>
