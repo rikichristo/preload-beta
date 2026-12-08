@@ -319,6 +319,9 @@ header.top{border-bottom:1px solid var(--line2)}
 .chips button[data-v="Wet"],.tag[data-v="Wet"]{border:2px solid #1F6FE0}
 [data-v="Super Soft"]{border:2px solid #7B3FBF!important}[data-v="Wet"]{border:2px solid #1F6FE0!important}
 footer{color:var(--faint)}
+.wd{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-weight:600}
+.wd i{display:inline-block;font-style:normal;line-height:1;width:1em;text-align:center}
+.wdir{margin-top:4px}.wd.big{font-size:.86rem;color:var(--ink);background:var(--raise);border-radius:999px;padding:3px 10px 3px 6px}.wd.big i{font-size:1.05rem}
 /* team notes: gold, beside the driver's own words */
 .anns{display:grid;gap:8px;margin-top:8px}
 .ann{display:grid;gap:6px;background:#F6F1E4;border:1px solid #E4D9BD;border-left:4px solid var(--gold);border-radius:12px;padding:10px 12px}
@@ -821,8 +824,8 @@ async function wxRange(lat,lon,from,to){
   const k=[lat,lon,from,to].join("|"); if(WXCACHE[k]) return WXCACHE[k];
   const old=to<addDays(today(),-80), base=old?"https://archive-api.open-meteo.com/v1/archive":"https://api.open-meteo.com/v1/forecast";
   const q=new URLSearchParams({latitude:lat,longitude:lon,timezone:"auto",start_date:from,end_date:to,
-    hourly:"temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m",
-    daily:"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max"+(old?"":",precipitation_probability_max")});
+    hourly:"temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
+    daily:"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant"+(old?"":",precipitation_probability_max")});
   WXCACHE[k]=fetch(base+"?"+q).then(r=>r.ok?r.json():null).catch(()=>null);
   const v=await WXCACHE[k]; if(!v) delete WXCACHE[k]; return v;
 }
@@ -834,9 +837,9 @@ async function wxAt(lat,lon,date,hour){
   const v=await wxRange(lat,lon,date,date); if(!v||!v.hourly) return null;
   const i=Math.max(0,Math.min(23,hour||12)), H=v.hourly;
   if(H.temperature_2m[i]==null) return null;
-  return {t:Math.round(H.temperature_2m[i]),rh:H.relative_humidity_2m[i],wind:Math.round(H.wind_speed_10m[i]),rain:H.precipitation[i],code:H.weather_code[i],txt:wxTxt(H.weather_code[i])[1],at:pad(i)+":00",fc:date>today()};
+  return {t:Math.round(H.temperature_2m[i]),rh:H.relative_humidity_2m[i],wind:Math.round(H.wind_speed_10m[i]),dir:H.wind_direction_10m?H.wind_direction_10m[i]:null,gust:H.wind_gusts_10m&&H.wind_gusts_10m[i]!=null?Math.round(H.wind_gusts_10m[i]):null,rain:H.precipitation[i],code:H.weather_code[i],txt:wxTxt(H.weather_code[i])[1],at:pad(i)+":00",fc:date>today()};
 }
-function wxLine(w){ if(!w) return ""; const [ic,tx]=wxTxt(w.code); return `${ic} ${esc(tx||w.txt||"")} · ${w.t}°C air · wind ${w.wind} km/h · ${w.rh}% humidity${w.rain?` · ${w.rain} mm rain`:""}`; }
+function wxLine(w){ if(!w) return ""; const [ic,tx]=wxTxt(w.code); return `${ic} ${esc(tx||w.txt||"")} · ${w.t}°C air · wind ${w.wind} km/h${w.dir!=null?` ${windDir(w.dir)}`:""}${w.gust?`, gusts ${w.gust}`:""} · ${w.rh}% humidity${w.rain?` · ${w.rain} mm rain`:""}`; }
 /* event weather card: one line per day */
 function wxCardHolder(e){ return e&&e.lat!=null&&e.kind!=="sim"?`<div class="card wx" id="wxcard" data-ev="${e.id}"><div class="card-h"><h2>Weather</h2><span class="eyebrow">${esc((e.location||"").split(",")[0])}</span></div><div class="muted" style="font-size:.86rem">Loading…</div></div>`:""; }
 async function fillWxCard(){
@@ -845,7 +848,7 @@ async function fillWxCard(){
   const v=await wxRange(e.lat,e.lon,e.date_from,to); if(!$("#wxcard")) return;
   if(!v||!v.daily){ el.querySelector(".muted").textContent="Weather isn't available right now."; return; }
   const D=v.daily, t=today();
-  el.innerHTML=`<div class="card-h"><h2>Weather</h2><span class="eyebrow">${esc((e.location||"").split(",")[0])} · ${to<t?"recorded":"forecast"}</span></div><div class="wxdays">${D.time.map((d,i)=>{const [ic,tx]=wxTxt(D.weather_code[i]);return `<div class="wxd"><b>${esc(fmtDay(d))}</b><span class="ic">${ic}</span><span>${esc(tx)}</span><span class="mono">${Math.round(D.temperature_2m_max[i])}° / ${Math.round(D.temperature_2m_min[i])}°</span><small>${D.precipitation_probability_max?`Rain ${D.precipitation_probability_max[i]??"–"}%`:`Rain ${D.precipitation_sum[i]??0} mm`} · wind ${Math.round(D.wind_speed_10m_max[i])} km/h</small></div>`}).join("")}</div><small class="muted" style="font-size:.72rem">Each session page logs the weather at that session's time.</small>`;
+  el.innerHTML=`<div class="card-h"><h2>Weather</h2><span class="eyebrow">${esc((e.location||"").split(",")[0])} · ${to<t?"recorded":"forecast"}</span></div><div class="wxdays">${D.time.map((d,i)=>{const [ic,tx]=wxTxt(D.weather_code[i]);return `<div class="wxd"><b>${esc(fmtDay(d))}</b><span class="ic">${ic}</span><span>${esc(tx)}</span><span class="mono">${Math.round(D.temperature_2m_max[i])}° / ${Math.round(D.temperature_2m_min[i])}°</span><small>${D.precipitation_probability_max?`Rain ${D.precipitation_probability_max[i]??"–"}%`:`Rain ${D.precipitation_sum[i]??0} mm`} · wind ${Math.round(D.wind_speed_10m_max[i])} km/h</small>${D.wind_direction_10m_dominant&&D.wind_direction_10m_dominant[i]!=null?`<span class="wdir">${windDir(D.wind_direction_10m_dominant[i],true)}</span>`:""}</div>`}).join("")}</div><small class="muted" style="font-size:.72rem">Each session page logs the weather at that session's time.</small>`;
 }
 /* auto-log weather into a session entry of the Event Brief */
 function autoWxEntry(e,key,one){
@@ -1138,6 +1141,11 @@ document.addEventListener("click",async ev=>{
   if(a==="ph-del"){ const p=$("#lb").dataset.p, t=X.lbT; const L=t&&phList(t); if(L){ const i=L.findIndex(x=>x.p===p); if(i>=0) L.splice(i,1); }
     sb.storage.from(PHB).remove([p]); lbClose(); if(t) phSave(t); return; }
 });
+
+/* wind: compass point it blows FROM, arrow showing where it blows TO */
+const CMP=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+function windDir(deg,big){deg=((+deg%360)+360)%360;const c=CMP[Math.round(deg/22.5)%16];
+  return `<span class="wd${big?" big":""}" title="Wind from ${c} (${Math.round(deg)}°)"><i style="transform:rotate(${(deg+180)%360}deg)" aria-hidden="true">↑</i>from ${c}</span>`}
 
 /* ---------- Preload: timing accordion, full timesheet page, coach paste-in ---------- */
 const TM={sel:{},imp:{}};
