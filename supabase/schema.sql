@@ -197,3 +197,6 @@ create policy rh_photos_ins on storage.objects for insert to authenticated with 
   (storage.foldername(name))[2] = (select public.rh_my_driver_id())::text or (select public.rh_my_role()) = 'coach'
   or ((storage.foldername(name))[1] = 'n' and (select public.rh_my_role()) = 'engineer' and (select public.rh_can_see_driver_txt((storage.foldername(name))[2])))));
 create policy rh_photos_del on storage.objects for delete to authenticated using (bucket_id = 'rh-photos' and ((storage.foldername(name))[2] = (select public.rh_my_driver_id())::text or (select public.rh_my_role()) = 'coach'));
+
+-- 8 Dec 2026: team notes (coach and engineers add notes and photos under a driver's answers); engineers read drafts
+-- see migration team_notes_and_draft_reading

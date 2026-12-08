@@ -319,6 +319,17 @@ header.top{border-bottom:1px solid var(--line2)}
 .chips button[data-v="Wet"],.tag[data-v="Wet"]{border:2px solid #1F6FE0}
 [data-v="Super Soft"]{border:2px solid #7B3FBF!important}[data-v="Wet"]{border:2px solid #1F6FE0!important}
 footer{color:var(--faint)}
+/* team notes: gold, beside the driver's own words */
+.anns{display:grid;gap:8px;margin-top:8px}
+.ann{display:grid;gap:6px;background:#F6F1E4;border:1px solid #E4D9BD;border-left:4px solid var(--gold);border-radius:12px;padding:10px 12px}
+.ann-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:.78rem;color:var(--gold2)}.ann-h b{color:#6E5C33;font-weight:800}
+.ann-x{margin-left:auto;display:flex;gap:10px}.ann-l{font:inherit;font-size:.78rem;font-weight:700;background:none;border:0;padding:4px 0;color:var(--gold2);text-decoration:underline;cursor:pointer}.ann-l.danger{color:var(--bad)}
+.ann-b{white-space:pre-wrap;color:#4A3F25;font-size:.95rem}
+.ann-ta{width:100%;background:#fff;border:1px solid #E4D9BD;border-radius:10px;padding:8px 10px;font:inherit;font-size:.95rem;color:var(--ink)}
+.ann-f{display:flex;gap:8px;justify-content:flex-end}.ann-save{background:var(--gold)!important;border-color:var(--gold)!important;color:#fff!important}
+.ann-add{justify-self:start;font:inherit;font-size:.8rem;font-weight:700;color:var(--gold2);background:transparent;border:1px dashed var(--gold);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:34px}
+.ann .phs{margin-top:2px}.annq .lbl{color:var(--gold2)}
+.ro-in{opacity:1!important;cursor:default}
 /* timing */
 .tcard>summary{list-style:none;cursor:pointer;display:grid;gap:8px}.tcard>summary::-webkit-details-marker{display:none}
 .tcard>summary .card-h{display:flex;align-items:baseline;gap:10px}
@@ -458,6 +469,7 @@ async function loadAll(){
   const ids=S.events.map(e=>e.id);
   S.timing={}; if(ids.length){ const t=await sb.from("rh_timing").select("*").in("event_id",ids); (t.data||[]).forEach(x=>S.timing[x.event_id+"|"+x.session_key]=x); }
   if(ids.length){ const b=await sb.from("rh_briefs").select("*").in("event_id",ids); (b.data||[]).forEach(x=>S.briefs[bkey(x.event_id,x.driver_id,x.kind)]=x); }
+  await loadAnnot();
   // restore any unsaved local edits
   if(isEng()) return;
   Object.keys(localStorage).filter(k=>k.startsWith("rh:pend:")).forEach(k=>{ const p=ls.get(k.slice(3)); if(!p) return;
@@ -590,9 +602,9 @@ function renderCoach(){
   $("#main").innerHTML=`${evPicker(list,e.id)}${evHead(e)}
     <div class="card"><div class="card-h"><h2>${isEng()&&!isMgr()?(drs.length>1?"Your drivers":"Your driver"):"Drivers"}</h2><span class="eyebrow">Pre ${sent("pre")}/${drs.length} · Event ${sent("event")}/${drs.length} · Post ${sent("post")}/${drs.length}</span></div>
     <div class="grid">${drs.map(d=>`<div class="drow"><div class="h"><span class="no">${esc(d.car_no||d.full_name.split(" ").map(w=>w[0]).join(""))}</span><b>${esc(d.full_name)}</b>${isCoach()&&S.engOf[d.id]?`<small class="eng">Eng · ${esc(S.engOf[d.id].join(", "))}</small>`:""}</div>
-      <div class="b3">${Object.entries(KINDS).map(([k,K])=>{const b=brief(e.id,d.id,k);return `<button style="--c:${K.c}" data-act="go" data-href="#/b/${e.id}/${d.id}/${k}" ${isEng()&&!(S.briefs[bkey(e.id,d.id,k)])?"disabled":""}><b>${K.title.replace("Post-Event ","Post ").replace("Pre-Event ","Pre ")}</b>${statusChip(b,true)}</button>`}).join("")}</div></div>`).join("")}</div></div>
+      <div class="b3">${Object.entries(KINDS).map(([k,K])=>{const b=brief(e.id,d.id,k);return `<button style="--c:${K.c}" data-act="go" data-href="#/b/${e.id}/${d.id}/${k}" ><b>${K.title.replace("Post-Event ","Post ").replace("Pre-Event ","Pre ")}</b>${statusChip(b,true)}</button>`}).join("")}</div></div>`).join("")}</div></div>
     ${timesCard(e)}${bestLapsCard(e,drs)}${wxCardHolder(e)}${isEng()?`<div class="sendbox"><a class="btn" href="#/notes">${drs.length>1?"Drivers'":"Driver's"} notes</a></div>`:""}${isCoach()?`<div class="sendbox"><a class="btn" href="#/notes">Drivers' notes</a><a class="btn" href="#/newev">+ Add event</a>${e.owner_driver_id||e.created_by===S.user.id?`<a class="btn" href="#/edev/${e.id}">Edit event</a>`:""}</div>`:""}${pushCard()}
-    <p class="muted" style="font-size:.82rem;margin:0">${isEng()?`Each brief appears here as soon as ${isMgr()?"the driver":"your driver"} presses Send. Tap a ✓ to read it.`:"Tap any brief to read it. You can edit too; drivers see your changes."}</p>`;
+    <p class="muted" style="font-size:.82rem;margin:0">${isEng()?`Tap any brief to read it, even before it's sent${isMgr()?"":", and add team notes in gold under the driver's answers"}.`:"Tap any brief to read it. Add team notes in gold under any answer; drivers see them."}</p>`;
   fillWxCard();
 }
 
@@ -682,7 +694,7 @@ function evEntries(data,e,b){
 }
 function entryChip(x){ return x.sent?`<span class="chip sent">Sent ${esc(fmtTime(x.sent))}</span>`:Object.keys(x.f).length?`<span class="chip draft">Draft</span>`:`<span class="chip">New</span>`; }
 function eventListHTML(e,d,key,data){
-  const L=evEntries(data,e,S.briefs[key]).filter(x=>!isEng()||x.sent), ses=e.sessions||[], counts={}; L.forEach(x=>counts[x.sk]=(counts[x.sk]||0)+1);
+  const L=evEntries(data,e,S.briefs[key]), ses=e.sessions||[], counts={}; L.forEach(x=>counts[x.sk]=(counts[x.sk]||0)+1);
   const add=S.open[key+"add"];
   return `${L.length?`<div class="elist">${L.map((x,i)=>{const f=x.f,info=[f.laptime,f.pos,(f.tags||[]).length?(f.tags.length+" tags"):""].filter(Boolean).join(" · ");
       return `<a class="eitem" href="#/b/${e.id}/${d.id}/event/${encodeURIComponent(x.k)}" style="--c:var(--s${(ses.findIndex(y=>y.key===x.sk)%5+5)%5+1})"><span><b>${esc(x.label)}</b><small>${esc([x.date&&fmtDay(x.date),x.time].filter(Boolean).join(" · "))}${info?" · "+esc(info):""}</small></span>${entryChip(x)}</a>`}).join("")}</div>`
@@ -705,20 +717,20 @@ function renderBrief(evId,drvId,kind,entry){
         if(!tg.some(t=>["Super Soft","Soft","Medium","Hard","Wet"].includes(t))) tgt.tags=[...tg,C[0]]; tgt.tyauto=true; one.f=tgt; queueSave(key,300); }
       const first=evEntries(data,e,b).find(x=>x.sk===one.sk), T=one.sk&&first&&first.k===one.k?tRow(e.id,one.sk,d):null;
       if(T&&!isEng()){ const tgt=(data.s=data.s||{})[one.k]=(data.s[one.k]||{}); let ch=false; [["laptime",T.best],["gap",T.gap||(T.pos===1?"Fastest":"")],["pos",T.pos?"P"+T.pos:""]].forEach(([k,v])=>{ if(v&&lapMs(T.best)&&!tgt[k]){ tgt[k]=v; ch=true; } }); if(ch){ one.f=tgt; queueSave(key,300); } }
-      body=`<div class="sec" style="--qc:var(--s2)">${FIELDS.event.map(f=>fieldHTML(f,one.f,{...ctx,key,t:T&&lapMs(T.best)?T:null,prefix:`s.${one.k}.`})).join("")}</div>`;
+      body=`<div class="sec" style="--qc:var(--s2)">${FIELDS.event.map(f=>{const h=fieldHTML(f,one.f,{...ctx,key,t:T&&lapMs(T.best)?T:null,prefix:`s.${one.k}.`});return h?h+anAfter(f,ctx,one.k):""}).join("")+annotGeneral(ctx,one.k)}</div>`;
     } else body=eventListHTML(e,d,key,data);
-  } else body=FIELDS[kind].map(f=>fieldHTML(f,data,ctx)).join("");
+  } else body=FIELDS[kind].map(f=>{const h=fieldHTML(f,data,ctx);return h?h+anAfter(f,ctx,""):""}).join("")+annotGeneral(ctx,"");
   const sent=one?!!one.sent:b.status==="sent", sentAt=one?one.sent:b.sent_at;
   $("#main").innerHTML=`<div class="noprint">${one?`<a class="link" href="#/b/${evId}/${drvId}/event">← All sessions</a>`:`<a class="link" href="#/">← ${esc(isStaff()?"All drivers":"My event")}</a>`}</div>
     ${evHead(e)}
     <div class="card" style="border-top:4px solid ${K.c}"><div class="card-h"><h2>${one?esc(one.label):K.title}</h2>${isStaff()?`<span class="eyebrow">#${esc(d.car_no)} ${esc(d.full_name)}</span>`:""}<div class="r noprint">${one?entryChip(one):kind==="event"?"":statusChip(b)}</div></div>
-      <p class="muted" style="margin:0;font-size:.9rem">${isEng()?`Read only · written by ${esc(d.full_name.split(" ")[0])}.${kind==="event"&&!one?" Each session appears once it's sent.":""}`:kind==="pre"?"Short and in your own words. It saves as you type.":kind==="event"?(one?"The same questions as your engineer's debrief sheet. A line each is fine.":"One page per session, with the same questions as your engineer's debrief sheet. Add a session after each one, fill it in and send it."):"Simple and clear, in your own words. Your car, sim and next-event items carry into your next Pre-Event Brief."}</p>
-      ${isEng()?`<fieldset class="ro" disabled><div class="form" id="form" data-key="${esc(key)}">${body}</div></fieldset>`:`<div class="form" id="form" data-key="${esc(key)}">${body}</div>`}
+      <p class="muted" style="margin:0;font-size:.9rem">${isEng()?`Written by ${esc(d.full_name.split(" ")[0])}. You can't change their answers; add a team note in gold under any of them.${kind==="event"&&!one?" Sessions show as Draft until they press Send.":""}`:kind==="pre"?"Short and in your own words. It saves as you type.":kind==="event"?(one?"The same questions as your engineer's debrief sheet. A line each is fine.":"One page per session, with the same questions as your engineer's debrief sheet. Add a session after each one, fill it in and send it."):"Simple and clear, in your own words. Your car, sim and next-event items carry into your next Pre-Event Brief."}</p>
+      ${isEng()?`<fieldset class="ro"><div class="form" id="form" data-key="${esc(key)}">${body}</div></fieldset>`:`<div class="form" id="form" data-key="${esc(key)}">${body}</div>`}
       ${kind==="event"&&!one||isEng()?"":`<div class="sendbox noprint">${sent?`<span class="ok">✓ Sent to ${esc(sentTo())} · ${esc(fmtWhen(sentAt))}</span><small class="muted">Change anything and press Send again.</small>`:`<small class="muted">Done? Press Send and ${esc(sentTo())} ${S.engNames?"have":"has"} it straight away.</small>`}
         <button class="btn primary big" data-act="send" data-k="${esc(key)}" ${one?`data-entry="${esc(one.k)}"`:""}>${sent?"Send again":"Send to "+esc(sentTo())}</button>
         ${kind==="post"?`<button class="btn" data-act="print">Save as PDF</button>`:""}</div>`}
     </div>`;
-  document.querySelectorAll("#form textarea").forEach(autosize);
+  document.querySelectorAll("#form textarea").forEach(autosize); lockDriverInputs();
   if(one) autoWxEntry(e,key,one);
 }
 /* re-render without the page jumping: keep the tapped control where it was */
@@ -1195,6 +1207,54 @@ document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-ta
     S.timing[evId+"|"+I.sk]=data||row;TM.sel[evId]=I.sk;TM.imp={};toast("Times saved. Every driver's session page now shows them.");route();return}
 });
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d.matches&&d.matches("details.tcard"))ls.set("tm-open",d.open)},true);
+
+/* ---------- Preload: team notes on a driver's brief (coach and engineers add; everyone who can see the driver reads) ---------- */
+const AN={rows:[],open:null,edit:null,del:null,loaded:false};
+const canAnnot=()=>S.profile&&["coach","engineer"].includes(S.profile.role);
+async function loadAnnot(){const ids=S.events.map(e=>e.id);if(!ids.length)return;const {data,error}=await sb.from("rh_annot").select("*").in("event_id",ids);if(!error){AN.rows=data||[];AN.loaded=true}}
+const anKey=(c,ek,fid)=>[c.e.id,c.d.id,c.kind,ek||"",fid].join("|");
+function anList(c,ek,fid){return AN.rows.filter(a=>a.event_id===c.e.id&&a.driver_id===c.d.id&&a.kind===c.kind&&(a.entry_key||"")===(ek||"")&&a.field_id===fid).sort((a,b)=>a.created_at>b.created_at?1:-1)}
+const anRole=r=>r==="coach"?"Coach":r==="engineer"?"Engineer":r||"";
+function annotHTML(c,ek,fid,label){
+  const L=anList(c,ek,fid),k=anKey(c,ek,fid),me=S.user&&S.user.id;
+  const items=L.map(a=>{const mine=a.author_id===me||isCoach(),ed=AN.edit===a.id;
+    return `<div class="ann"><div class="ann-h"><b>${esc(a.author_name||"Team")}</b><span>${esc(anRole(a.author_role))} · ${esc(fmtWhen(a.created_at))}${a.updated_at&&a.updated_at!==a.created_at?" · edited":""}</span>
+      ${mine&&!ed?`<span class="ann-x">${AN.del===a.id?`<button type="button" class="ann-l danger" data-aact="del" data-id="${a.id}">Delete note</button><button type="button" class="ann-l" data-aact="keep">Keep</button>`:`<button type="button" class="ann-l" data-aact="edit" data-id="${a.id}">Edit</button><button type="button" class="ann-l" data-aact="ask" data-id="${a.id}">Delete</button>`}</span>`:""}</div>
+      ${ed?`<textarea class="ann-ta" id="an-${a.id}" rows="3">${esc(a.body)}</textarea><div class="ann-f"><button type="button" class="btn sm" data-aact="cancel">Cancel</button><button type="button" class="btn sm ann-save" data-aact="update" data-id="${a.id}">Save</button></div>`:a.body?`<div class="ann-b">${esc(a.body)}</div>`:""}
+      ${phStrip(a.photos||[],{kind:"annot",id:a.id,dir:"n",drv:a.driver_id},mine)}</div>`}).join("");
+  const add=!canAnnot()?"":AN.open===k?`<div class="ann ann-new"><div class="ann-h"><b>${esc(S.profile.full_name)}</b><span>${esc(anRole(S.profile.role))} · new team note${label?" · "+esc(label):""}</span></div>
+      <textarea class="ann-ta" id="an-new" rows="3" placeholder="What did they miss? Add detail, data or a correction. The driver sees this under their answer."></textarea>
+      <div class="ann-f"><button type="button" class="btn sm" data-aact="cancel">Cancel</button><button type="button" class="btn sm ann-save" data-aact="save" data-k="${esc(k)}">Save note</button></div><small class="muted">Add photos once it's saved.</small></div>`
+    :`<button type="button" class="ann-add noprint" data-aact="open" data-k="${esc(k)}">+ Team note</button>`;
+  return (items||add)?`<div class="anns">${items}${add}</div>`:"";
+}
+function annotGeneral(c,ek){const L=anList(c,ek,"_general");if(!canAnnot()&&!L.length)return "";
+  return `<div class="q annq"><div class="lbl">Team notes${ek?" for this session":""}</div><small>${canAnnot()?"Anything else the driver should know or keep: added by the coach or engineers, in gold.":"Added by your coach and engineers."}</small>${annotHTML(c,ek,"_general")}</div>`}
+/* annotation photos ride on the hub's photo uploader */
+const _phList=phList, _phSave=phSave;
+phList=function(t){if(t.kind==="annot"){const a=AN.rows.find(x=>x.id===t.id);if(!a)return null;if(!Array.isArray(a.photos))a.photos=[];return a.photos}return _phList(t)};
+phSave=function(t){if(t.kind==="annot"){const a=AN.rows.find(x=>x.id===t.id);if(a)sb.from("rh_annot").update({photos:a.photos,updated_at:new Date().toISOString()}).eq("id",a.id).then(r=>{if(r.error)toast("Couldn't save the photo to the note. Check signal.")});const y=scrollY;route();scrollTo(0,y);return}return _phSave(t)};
+document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-aact]");if(!b)return;ev.preventDefault();const a=b.dataset.aact,y=scrollY,re=()=>{route();scrollTo(0,y)};
+  if(a==="open"){AN.open=b.dataset.k;AN.edit=null;re();const t=$("#an-new");if(t)t.focus();return}
+  if(a==="cancel"){AN.open=null;AN.edit=null;re();return}
+  if(a==="edit"){AN.edit=b.dataset.id;AN.open=null;re();return}
+  if(a==="ask"){AN.del=b.dataset.id;re();return}
+  if(a==="keep"){AN.del=null;re();return}
+  if(a==="save"){const t=$("#an-new"),body=(t&&t.value||"").trim();if(!body){t&&t.focus();return}
+    const [event_id,driver_id,kind,entry_key,field_id]=b.dataset.k.split("|");b.disabled=true;b.textContent="Saving…";
+    const {data,error}=await sb.from("rh_annot").insert({event_id,driver_id,kind,entry_key,field_id,body,photos:[],author_name:S.profile.full_name,author_role:S.profile.role}).select().single();
+    if(error){toast("Couldn't save the note. Check signal and try again.");b.disabled=false;b.textContent="Save note";return}
+    AN.rows.push(data);AN.open=null;toast("Team note saved. The driver sees it under their answer.");re();return}
+  if(a==="update"){const id=b.dataset.id,t=$("#an-"+id),body=(t&&t.value||"").trim(),row=AN.rows.find(x=>x.id===id);if(!row)return;
+    const {error}=await sb.from("rh_annot").update({body,updated_at:new Date().toISOString()}).eq("id",id);
+    if(error){toast("Couldn't save. Check signal and try again.");return}row.body=body;row.updated_at=new Date().toISOString();AN.edit=null;re();return}
+  if(a==="del"){const id=b.dataset.id;const {error}=await sb.from("rh_annot").delete().eq("id",id);if(error){toast("Couldn't delete. Check signal.");return}
+    AN.rows=AN.rows.filter(x=>x.id!==id);AN.del=null;re();return}
+},true);
+/* engineers read the driver's answers but can't change them; their own team-note controls stay live */
+function lockDriverInputs(){if(!isEng())return;document.querySelectorAll("#form input,#form textarea,#form select,#form button").forEach(el=>{if(el.closest(".anns")||el.closest(".phs .phm")||el.matches("[data-aact]"))return;el.disabled=true;el.classList.add("ro-in")})}
+
+function anAfter(f,c,ek){if(f.legacy||f.t==="summary"||f.t==="wx")return "";const l=typeof f.l==="function"?f.l(c):f.l;return annotHTML(c,ek,f.id,l)}
 
 
 </script>
