@@ -119,7 +119,7 @@ textarea{resize:vertical;min-height:70px;line-height:1.45}
 .chips button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chips button[data-v="Soft"]{border:2px solid #e10600}.chips button[data-v="Medium"]{border:2px solid #f5c400}.chips button[data-v="Hard"]{border:2px solid #fff}
 .carry{display:grid;gap:8px}
-.ci{border:1px solid #3A3A42;border-radius:10px;padding:12px 14px;display:grid;gap:10px;background:#121214}
+.ci{border:1px solid var(--line2);border-radius:10px;padding:12px 14px;display:grid;gap:10px;background:var(--panel)}
 .ci .t{font-size:.92rem;color:var(--soft)}
 .ci .t span{font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px}
 .ci .opts{display:flex;flex-wrap:wrap;gap:6px}
@@ -183,7 +183,7 @@ textarea{resize:vertical;min-height:70px;line-height:1.45}
 .pbtn .car{font-size:.7rem;color:var(--muted)}
 .chosen{display:flex;flex-wrap:wrap;gap:5px}
 .tag{font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid #4A4A52;border-radius:4px;padding:2px 7px;color:var(--soft)}
-.panel{border:1px solid #3A3A42;border-radius:12px;background:#121214;padding:12px;display:grid;gap:12px}
+.panel{border:1px solid var(--line2);border-radius:12px;background:var(--panel);padding:12px;display:grid;gap:12px}
 .panel .g{display:grid;gap:6px}
 .panel .g h5{margin:0;font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:400}
 .panel .w{display:flex;flex-wrap:wrap;gap:6px}
@@ -198,7 +198,7 @@ textarea{resize:vertical;min-height:70px;line-height:1.45}
 [data-v="Soft"]{border:2px solid #e10600!important}[data-v="Medium"]{border:2px solid #f5c400!important}[data-v="Hard"]{border:2px solid #9A9A9A!important}
 /* event brief: one page per session */
 .elist{display:grid;gap:8px}
-.eitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid #3A3A42;border-left:4px solid var(--c);border-radius:10px;background:#121214;padding:12px 14px;color:var(--ink);text-decoration:none}
+.eitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line2);border-left:4px solid var(--c);border-radius:10px;background:var(--panel);padding:12px 14px;color:var(--ink);text-decoration:none}
 .eitem b{display:block;font-size:.98rem}
 .eitem small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
 
@@ -319,6 +319,13 @@ header.top{border-bottom:1px solid var(--line2)}
 .chips button[data-v="Wet"],.tag[data-v="Wet"]{border:2px solid #1F6FE0}
 [data-v="Super Soft"]{border:2px solid #7B3FBF!important}[data-v="Wet"]{border:2px solid #1F6FE0!important}
 footer{color:var(--faint)}
+/* event brief session rows: white card, clear title, session colour on the left */
+.eitem{background:var(--panel);border:1px solid var(--line2);border-left:6px solid var(--c);border-radius:16px;padding:14px 16px;box-shadow:0 1px 0 rgba(31,31,33,.03),0 8px 20px -18px rgba(31,31,33,.4);transition:border-color .15s,box-shadow .15s}
+.eitem:hover{border-color:var(--gold);border-left-color:var(--c);box-shadow:0 10px 24px -16px rgba(31,31,33,.45)}
+.eitem b{font-family:var(--display);font-weight:800;font-size:1.05rem;color:var(--ink);letter-spacing:.01em}
+.eitem small{color:var(--muted);font-weight:500;font-size:.84rem}
+[data-act="eaddo"]{margin-top:6px;background:var(--panel)!important;color:var(--ink)!important;border:1.5px dashed var(--gold)!important;box-shadow:none!important;font-weight:800}
+[data-act="eaddo"]:hover{background:#F6F1E4!important}
 /* wind on the circuit map */
 .wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
 .wcell{display:grid;gap:8px;align-content:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}
