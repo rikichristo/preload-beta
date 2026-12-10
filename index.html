@@ -632,7 +632,7 @@ function evHead(e){
   return `<div class="evhead"><span class="meta">${esc([ser&&ser.name,e.kind==="test"?"Test":e.kind==="race"?"Race weekend":"Simulator",e.date_from&&(fmtDay(e.date_from)+(e.date_to&&e.date_to!==e.date_from?" – "+fmtDay(e.date_to):""))].filter(Boolean).join(" · "))}</span><h1>${esc(e.location?e.location.split(",")[0]:e.name)} · ${esc(e.name)}</h1>${e.car?`<span class="muted" style="font-size:.86rem">Car · ${esc(e.car)}</span>`:""}${e.track?`<span class="muted" style="font-size:.86rem">${esc(e.track)}${e.track_info?" · "+esc(e.track_info):""}</span>`:""}</div>`;
 }
 function statusChip(b,short){ if(b.kind==="event"&&b.data&&(b.data.list||b.data.s)){ const e=S.events.find(x=>x.id===b.event_id), L=e?evEntries(b.data,e,b):[], n=L.filter(x=>x.sent).length;
-    if(L.length) return n?`<span class="chip sent" title="${n} session${n>1?"s":""} sent">✓ ${n}</span>`:`<span class="chip draft">Draft</span>`; } return b.status==="sent"?`<span class="chip sent">${short?"✓ "+esc(fmtTime(b.sent_at)):"Sent "+esc(fmtWhen(b.sent_at))}</span>`:Object.keys(b.data||{}).length?`<span class="chip draft">Draft</span>`:`<span class="chip">${short?"To do":"Not started"}</span>`; }
+    if(L.length) return n?`<span class="chip sent" title="${n} session${n>1?"s":""} sent">✓ ${n}</span>`:`<span class="chip draft">Draft</span>`; } return b.status==="sent"?`<span class="chip sent">${short?"✓ "+esc(fmtTime(b.sent_at)):"Saved "+esc(fmtWhen(b.sent_at))}</span>`:Object.keys(b.data||{}).length?`<span class="chip draft">Draft</span>`:`<span class="chip">${short?"To do":"Not started"}</span>`; }
 function renderDriverHome(){
   const d=myDriver();
   if(!d){ $("#main").innerHTML=`<div class="notice"><b>Your account isn't linked to a driver yet.</b><span>Ask Riki.</span></div>`; return; }
@@ -654,7 +654,7 @@ function renderCoach(){
     <div class="grid">${drs.map(d=>`<div class="drow"><div class="h"><span class="no">${esc(d.car_no||d.full_name.split(" ").map(w=>w[0]).join(""))}</span><b>${esc(d.full_name)}</b>${isCoach()&&S.engOf[d.id]?`<small class="eng">Eng · ${esc(S.engOf[d.id].join(", "))}</small>`:""}</div>
       <div class="b3">${Object.entries(KINDS).map(([k,K])=>{const b=brief(e.id,d.id,k);return `<button style="--c:${K.c}" data-act="go" data-href="#/b/${e.id}/${d.id}/${k}" ><b>${K.title.replace("Post-Event ","Post ").replace("Pre-Event ","Pre ")}</b>${statusChip(b,true)}</button>`}).join("")}</div></div>`).join("")}</div></div>
     ${timesCard(e)}${bestLapsCard(e,drs)}${windCardHolder(e)}${wxCardHolder(e)}${isEng()?`<div class="sendbox"><a class="btn" href="#/notes">${drs.length>1?"Drivers'":"Driver's"} notes</a></div>`:""}${isCoach()?`<div class="sendbox"><a class="btn" href="#/notes">Drivers' notes</a><a class="btn" href="#/newev">+ Add event</a>${e.owner_driver_id||e.created_by===S.user.id?`<a class="btn" href="#/edev/${e.id}">Edit event</a>`:""}</div>`:""}${pushCard()}
-    <p class="muted" style="font-size:.82rem;margin:0">${isEng()?`Tap any brief to read it, even before it's sent${isMgr()?"":", and add team notes in gold under the driver's answers"}.`:"Tap any brief to read it. Add team notes in gold under any answer; drivers see them."}</p>`;
+    <p class="muted" style="font-size:.82rem;margin:0">${isEng()?`Tap any brief to read it, even before it's saved${isMgr()?"":", and add team notes in gold under the driver's answers"}.`:"Tap any brief to read it. Add team notes in gold under any answer; drivers see them."}</p>`;
   fillWxCard(); fillWindCard();
 }
 
@@ -742,7 +742,7 @@ function evEntries(data,e,b){
   Object.keys(data.s||{}).forEach(k=>{ if(!have.has(k)&&Object.keys(data.s[k]||{}).length){ const ss=ses.find(x=>x.key===k); L.push({k,label:ss?ss.label:k,sk:k,sent:b&&b.status==="sent"?b.sent_at:null}); } });
   return L.map(x=>{ const ss=ses.find(y=>y.key===x.sk); return {...x,date:ss&&ss.date,time:ss&&ss.time,f:(data.s||{})[x.k]||{}}; });
 }
-function entryChip(x){ return x.sent?`<span class="chip sent">Sent ${esc(fmtTime(x.sent))}</span>`:Object.keys(x.f).length?`<span class="chip draft">Draft</span>`:`<span class="chip">New</span>`; }
+function entryChip(x){ return x.sent?`<span class="chip sent">Saved ${esc(fmtTime(x.sent))}</span>`:Object.keys(x.f).length?`<span class="chip draft">Draft</span>`:`<span class="chip">New</span>`; }
 function eventListHTML(e,d,key,data){
   const L=evEntries(data,e,S.briefs[key]), ses=e.sessions||[], counts={}; L.forEach(x=>counts[x.sk]=(counts[x.sk]||0)+1);
   const add=S.open[key+"add"];
@@ -770,10 +770,10 @@ function renderBrief(evId,drvId,kind,entry){
   $("#main").innerHTML=`<div class="noprint">${one?`<a class="link" href="#/b/${evId}/${drvId}/event">← All runs</a>`:`<a class="link" href="#/">← ${esc(isStaff()?"All drivers":"My event")}</a>`}</div>
     ${evHead(e)}
     <div class="card" style="border-top:4px solid ${K.c}"><div class="card-h"><h2>${one?esc(one.label):K.title}</h2>${isStaff()?`<span class="eyebrow">#${esc(d.car_no)} ${esc(d.full_name)}</span>`:""}<div class="r noprint">${one?entryChip(one):kind==="event"?"":statusChip(b)}</div></div>
-      <p class="muted" style="margin:0;font-size:.9rem">${isEng()?`Written by ${esc(d.full_name.split(" ")[0])}. You can't change their answers; add a team note in gold under any of them.${kind==="event"&&!one?" Sessions show as Draft until they press Send.":""}`:kind==="pre"?"Short and in your own words. It saves as you type.":kind==="event"?(one?"Run details first, then a line each is fine. Weather and wind are at the bottom.":"Each session is a folder. After every run, tap + Run: fill in the run details first, then the rest, and send it."):"Simple and clear, in your own words. Your car, sim and next-event items carry into your next Pre-Event Brief."}</p>
+      <p class="muted" style="margin:0;font-size:.9rem">${isEng()?`Written by ${esc(d.full_name.split(" ")[0])}. You can't change their answers; add a team note in gold under any of them.${kind==="event"&&!one?" Runs show as Draft until they press Save.":""}`:kind==="pre"?"Short and in your own words. It saves as you type.":kind==="event"?(one?"Run details first, then a line each is fine. Weather and wind are at the bottom.":"Each session is a folder. After every run, tap + Run: fill in the run details first, then the rest, and press Save."):"Simple and clear, in your own words. Your car, sim and next-event items carry into your next Pre-Event Brief."}</p>
       ${isEng()?`<fieldset class="ro"><div class="form" id="form" data-key="${esc(key)}">${body}</div></fieldset>`:`<div class="form" id="form" data-key="${esc(key)}">${body}</div>`}
-      ${kind==="event"&&!one||isEng()?"":`<div class="sendbox noprint">${sent?`<span class="ok">✓ Sent to ${esc(sentTo())} · ${esc(fmtWhen(sentAt))}</span><small class="muted">Change anything and press Send again.</small>`:`<small class="muted">Done? Press Send and ${esc(sentTo())} ${S.engNames?"have":"has"} it straight away.</small>`}
-        <button class="btn primary big" data-act="send" data-k="${esc(key)}" ${one?`data-entry="${esc(one.k)}"`:""}>${sent?"Send again":"Send to "+esc(sentTo())}</button>
+      ${kind==="event"&&!one||isEng()?"":`<div class="sendbox noprint">${sent?`<span class="ok">✓ Saved · ${esc(fmtWhen(sentAt))}</span><small class="muted">Change anything and press Save again.</small>`:`<small class="muted">Done? Press Save.</small>`}
+        <button class="btn primary big" data-act="send" data-k="${esc(key)}" ${one?`data-entry="${esc(one.k)}"`:""}>${sent?"Save again":"Save"}</button>
         ${kind==="post"?`<button class="btn" data-act="print">Save as PDF</button>`:""}</div>`}
     </div>`;
   document.querySelectorAll("#form textarea").forEach(autosize); lockDriverInputs();
@@ -834,7 +834,7 @@ document.addEventListener("click",async ev=>{
     const now=new Date().toISOString();
     if(b.dataset.entry){ const e=S.events.find(x=>x.id===B.event_id); B.data.list=evEntries(B.data,e,B).map(({k,label,sk,sent,run})=>({k,label,sk,sent,...(run?{run}:{})})); const it=B.data.list.find(x=>x.k===b.dataset.entry); if(it) it.sent=now; }
     B.status="sent"; B.sent_at=now; clearTimeout(timers[key]); await flush(key);
-    if($("#sync").classList.contains("bad")) toast("Couldn't send yet. It's kept on this phone; try again with signal."); else { toast("Sent to "+sentTo()+"."); route(); } return; }
+    if($("#sync").classList.contains("bad")) toast("Couldn't save yet. It's kept on this phone; try again with signal."); else { toast("Saved."); route(); } return; }
 });
 /* weight wheel opens at the last weight; closing it without scrolling still logs that value */
 document.addEventListener("focusout",ev=>{ const t=ev.target; if(!t.matches||!t.matches("select[data-num]")||isEng()) return; const form=t.closest("#form"); if(!form) return;
