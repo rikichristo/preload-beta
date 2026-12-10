@@ -319,6 +319,10 @@ header.top{border-bottom:1px solid var(--line2)}
 .chips button[data-v="Wet"],.tag[data-v="Wet"]{border:2px solid #1F6FE0}
 [data-v="Super Soft"]{border:2px solid #7B3FBF!important}[data-v="Wet"]{border:2px solid #1F6FE0!important}
 footer{color:var(--faint)}
+.eitem.run .rr{display:grid;gap:3px;min-width:0}
+.eitem.run b.rn{font-size:1.45rem;line-height:1.1;font-weight:900;letter-spacing:.005em}
+.eitem.run .rset{font-size:1.02rem;font-weight:700;color:var(--ink)}.eitem.run .rset.miss{color:var(--warn);font-weight:600}
+.eitem.run small.rsub{font-size:.84rem;line-height:1.35;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:2px}
 /* sessions as folders, runs inside */
 .sfolds{display:grid;gap:14px}
 .sfold{display:grid;gap:10px;border:1px solid var(--line2);border-top:4px solid var(--c,var(--line2));border-radius:16px;padding:14px;background:var(--bg)}
@@ -834,7 +838,7 @@ document.addEventListener("click",async ev=>{
     const now=new Date().toISOString();
     if(b.dataset.entry){ const e=S.events.find(x=>x.id===B.event_id); B.data.list=evEntries(B.data,e,B).map(({k,label,sk,sent,run})=>({k,label,sk,sent,...(run?{run}:{})})); const it=B.data.list.find(x=>x.k===b.dataset.entry); if(it) it.sent=now; }
     B.status="sent"; B.sent_at=now; clearTimeout(timers[key]); await flush(key);
-    if($("#sync").classList.contains("bad")) toast("Couldn't save yet. It's kept on this phone; try again with signal."); else { toast("Saved."); route(); } return; }
+    if($("#sync").classList.contains("bad")) toast("Couldn't save yet. It's kept on this phone; try again with signal."); else { toast("Saved."); if(location.hash==="#/"||location.hash===""){ route(); scrollTo(0,0); } else location.hash="#/"; } return; }
 });
 /* weight wheel opens at the last weight; closing it without scrolling still logs that value */
 document.addEventListener("focusout",ev=>{ const t=ev.target; if(!t.matches||!t.matches("select[data-num]")||isEng()) return; const form=t.closest("#form"); if(!form) return;
@@ -1352,8 +1356,9 @@ const RUNSET={rtype:[["perf","Performance"],["race","Race run"]],tset:[["new","N
 const TSETL={new:"New",fresh:"Fresh",used:"Used",scrub:"Fresh"};
 const runOK=f=>!!(f&&f.rtype&&f.tset&&f.cmp);
 function runInfo(f){return [f.cmp,f.tset&&TSETL[f.tset],f.rtype&&(f.rtype==="perf"?"Performance":"Race run"),f.laptime].filter(Boolean).join(" · ")}
-function runsOf(data,e,b,sk){return evEntries(data,e,b).filter(x=>(x.sk||"")===sk)}
-function nextRunNo(data,e,b,sk){return runsOf(data,e,b,sk).reduce((m,x)=>Math.max(m,+x.run||0),0)+1}
+function runsOf(data,e,b,sk){const L=evEntries(data,e,b).filter(x=>(x.sk||"")===sk);let n=0;
+  return L.map(x=>{const r=+x.run||0;n=r?Math.max(n,r):n+1;return {...x,no:r||n}})}
+function nextRunNo(data,e,b,sk){return runsOf(data,e,b,sk).reduce((m,x)=>Math.max(m,x.no||0),0)+1}
 function sessState(s){const tt=typeof sessTimes==="function"?sessTimes(s):null,now=new Date();if(!tt)return "";return tt.en<=now?"done":tt.st<=now?"live":"next"}
 
 const _fieldHTML=fieldHTML;
@@ -1374,9 +1379,11 @@ fieldHTML=function(f,data,ctx){
 
 eventListHTML=function(e,d,key,data){
   const b=S.briefs[key],ses=e.sessions||[],staff=isStaff();
-  const runRow=x=>{const f=x.f,ok=runOK(f),info=runInfo(f);
-    return `<a class="eitem run" href="#/b/${e.id}/${d.id}/event/${encodeURIComponent(x.k)}" style="--c:var(--s${(ses.findIndex(y=>y.key===x.sk)%5+5)%5+1})"><span><b>${x.run?`Run ${x.run}`:x.sk?"Session notes":esc(x.label)}</b><small>${info?esc(info):x.run?"Run details not filled in yet":""}</small></span>${x.run&&!ok&&!x.sent?`<span class="chip warn">Fill in</span>`:entryChip(x)}</a>`};
-  const folders=ses.map((s,i)=>{const R=runsOf(data,e,b,s.key).sort((a,b)=>(+a.run||0)-(+b.run||0)),T=tRow(e.id,s.key,d),st=sessState(s),n=nextRunNo(data,e,b,s.key);
+  const runRow=x=>{const f=x.f,ok=runOK(f),set=[f.cmp,f.tset&&TSETL[f.tset],f.rtype&&(f.rtype==="perf"?"Performance":"Race run")].filter(Boolean).join(" · ");
+    const ss=ses.find(y=>y.key===x.sk),note=[f.problem,f.balance,f.other,f.improve,f.braking].find(t=>t&&String(t).trim());
+    const sub=[ss?ss.label:x.label,f.laptime?"best "+f.laptime:"",f.laps?f.laps+" laps":"",note?String(note).trim().slice(0,70)+(String(note).trim().length>70?"…":""):"no notes yet"].filter(Boolean).join(" · ");
+    return `<a class="eitem run" href="#/b/${e.id}/${d.id}/event/${encodeURIComponent(x.k)}" style="--c:var(--s${(ses.findIndex(y=>y.key===x.sk)%5+5)%5+1})"><span class="rr"><b class="rn">${x.sk?`Run ${x.no}`:esc(x.label)}</b><span class="rset ${set?"":"miss"}">${set?esc(set):"Run details not filled in yet"}</span><small class="rsub">${esc(sub)}</small></span>${!ok&&!x.sent?`<span class="chip warn">Fill in</span>`:entryChip(x)}</a>`};
+  const folders=ses.map((s,i)=>{const R=runsOf(data,e,b,s.key).sort((a,b)=>a.no-b.no),T=tRow(e.id,s.key,d),st=sessState(s),n=nextRunNo(data,e,b,s.key);
     return `<section class="sfold ${st}" style="--c:var(--s${i%5+1})"><div class="sf-h"><span><b>${esc(s.label)}</b><small>${esc([s.date&&fmtDay(s.date),s.time].filter(Boolean).join(" · "))}${st==="live"?" · on track now":""}</small></span>
       ${T&&lapMs(T.best)?`<span class="sf-t"><b>${esc(T.best)}</b><small>P${esc(T.pos)}${T.n?" of "+T.n:""}${T.laps?" · "+esc(T.laps)+" laps":""}</small></span>`:""}</div>
       ${R.length?`<div class="elist">${R.map(runRow).join("")}</div>`:""}
