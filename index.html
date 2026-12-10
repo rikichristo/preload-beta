@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F7F6F3">
+<meta name="preload-build" content="1796893097">
 <link rel="icon" href="img/icon.png">
 <link rel="apple-touch-icon" href="img/icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -319,6 +320,7 @@ header.top{border-bottom:1px solid var(--line2)}
 .chips button[data-v="Wet"],.tag[data-v="Wet"]{border:2px solid #1F6FE0}
 [data-v="Super Soft"]{border:2px solid #7B3FBF!important}[data-v="Wet"]{border:2px solid #1F6FE0!important}
 footer{color:var(--faint)}
+.next-run{display:block;width:100%;margin-top:12px}
 .eitem.run .rr{display:grid;gap:3px;min-width:0}
 .eitem.run b.rn{font-size:1.45rem;line-height:1.1;font-weight:900;letter-spacing:.005em}
 .eitem.run .rset{font-size:1.02rem;font-weight:700;color:var(--ink)}.eitem.run .rset.miss{color:var(--warn);font-weight:600}
@@ -773,11 +775,11 @@ function renderBrief(evId,drvId,kind,entry){
   const sent=one?!!one.sent:b.status==="sent", sentAt=one?one.sent:b.sent_at;
   $("#main").innerHTML=`<div class="noprint">${one?`<a class="link" href="#/b/${evId}/${drvId}/event">← All runs</a>`:`<a class="link" href="#/">← ${esc(isStaff()?"All drivers":"My event")}</a>`}</div>
     ${evHead(e)}
-    <div class="card" style="border-top:4px solid ${K.c}"><div class="card-h"><h2>${one?esc(one.label):K.title}</h2>${isStaff()?`<span class="eyebrow">#${esc(d.car_no)} ${esc(d.full_name)}</span>`:""}<div class="r noprint">${one?entryChip(one):kind==="event"?"":statusChip(b)}</div></div>
+    <div class="card" style="border-top:4px solid ${K.c}"><div class="card-h"><h2>${one?esc(runTitle(data,e,b,one)):K.title}</h2>${isStaff()?`<span class="eyebrow">#${esc(d.car_no)} ${esc(d.full_name)}</span>`:""}<div class="r noprint">${one?entryChip(one):kind==="event"?"":statusChip(b)}</div></div>
       <p class="muted" style="margin:0;font-size:.9rem">${isEng()?`Written by ${esc(d.full_name.split(" ")[0])}. You can't change their answers; add a team note in gold under any of them.${kind==="event"&&!one?" Runs show as Draft until they press Save.":""}`:kind==="pre"?"Short and in your own words. It saves as you type.":kind==="event"?(one?"Run details first, then a line each is fine. Weather and wind are at the bottom.":"Each session is a folder. After every run, tap + Run: fill in the run details first, then the rest, and press Save."):"Simple and clear, in your own words. Your car, sim and next-event items carry into your next Pre-Event Brief."}</p>
       ${isEng()?`<fieldset class="ro"><div class="form" id="form" data-key="${esc(key)}">${body}</div></fieldset>`:`<div class="form" id="form" data-key="${esc(key)}">${body}</div>`}
       ${kind==="event"&&!one||isEng()?"":`<div class="sendbox noprint">${sent?`<span class="ok">✓ Saved · ${esc(fmtWhen(sentAt))}</span><small class="muted">Change anything and press Save again.</small>`:`<small class="muted">Done? Press Save.</small>`}
-        <button class="btn primary big" data-act="send" data-k="${esc(key)}" ${one?`data-entry="${esc(one.k)}"`:""}>${sent?"Save again":"Save"}</button>
+        <button class="btn primary big" data-act="send" data-k="${esc(key)}" ${one?`data-entry="${esc(one.k)}"`:""}>${sent?"Save again":"Save"}</button>${one?nextRunBtn(data,e,b,one):""}
         ${kind==="post"?`<button class="btn" data-act="print">Save as PDF</button>`:""}</div>`}
     </div>`;
   document.querySelectorAll("#form textarea").forEach(autosize); lockDriverInputs();
@@ -1378,7 +1380,7 @@ fieldHTML=function(f,data,ctx){
 };
 
 eventListHTML=function(e,d,key,data){
-  const b=S.briefs[key],ses=e.sessions||[],staff=isStaff();
+  const b=S.briefs[key],ses=e.sessions||[],staff=isEng();
   const runRow=x=>{const f=x.f,ok=runOK(f),set=[f.cmp,f.tset&&TSETL[f.tset],f.rtype&&(f.rtype==="perf"?"Performance":"Race run")].filter(Boolean).join(" · ");
     const ss=ses.find(y=>y.key===x.sk),note=[f.problem,f.balance,f.other,f.improve,f.braking].find(t=>t&&String(t).trim());
     const sub=[ss?ss.label:x.label,f.laptime?"best "+f.laptime:"",f.laps?f.laps+" laps":"",note?String(note).trim().slice(0,70)+(String(note).trim().length>70?"…":""):"no notes yet"].filter(Boolean).join(" · ");
@@ -1392,16 +1394,29 @@ eventListHTML=function(e,d,key,data){
   return `<div class="sfolds">${folders}${extra.length?`<section class="sfold"><div class="sf-h"><span><b>Other runs</b></span></div><div class="elist">${extra.map(runRow).join("")}</div></section>`:""}</div>`;
 };
 
-document.addEventListener("click",ev=>{const b=ev.target.closest('[data-act="eaddrun"]');if(!b)return;ev.preventDefault();ev.stopImmediatePropagation();if(isStaff())return;
+document.addEventListener("click",ev=>{const b=ev.target.closest('[data-act="eaddrun"]');if(!b)return;ev.preventDefault();ev.stopImmediatePropagation();if(isEng())return;
   const [,evId,dr]=S.route,k2=bkey(evId,dr,"event");if(!S.briefs[k2])S.briefs[k2]=brief(evId,dr,"event");const B2=S.briefs[k2],e=S.events.find(x=>x.id===evId),sk=b.dataset.v;
   const ss=(e.sessions||[]).find(x=>x.key===sk);if(!ss)return;
   B2.data.list=evEntries(B2.data,e,B2).map(({k,label,sk,sent,run})=>({k,label,sk,sent,...(run?{run}:{})}));
   const n=nextRunNo(B2.data,e,B2,sk),k="e"+Date.now().toString(36);
   B2.data.list.push({k,sk,run:n,label:`${ss.label} · Run ${n}`});B2.data.s=B2.data.s||{};B2.data.s[k]={};queueSave(k2,0);location.hash=`#/b/${evId}/${dr}/event/${k}`;},true);
 
+function runTitle(data,e,b,one){if(!one||!one.sk)return one?one.label:"";const ss=(e.sessions||[]).find(y=>y.key===one.sk);const r=runsOf(data,e,b,one.sk).find(x=>x.k===one.k);return `${ss?ss.label:one.label} · Run ${r?r.no:1}`}
+function nextRunBtn(data,e,b,one){if(!one||!one.sk||isEng())return "";const n=nextRunNo(data,e,b,one.sk);return `<button class="btn sf-add next-run noprint" data-act="eaddrun" data-v="${esc(one.sk)}" data-ev="${esc(e.id)}" data-dr="${esc(b.driver_id||"")}">+ Run ${n} in this session</button>`}
+
 function anAfter(f,c,ek){if(f.legacy||f.t==="summary"||f.t==="wx"||f.t==="runset")return "";const l=typeof f.l==="function"?f.l(c):f.l;return annotHTML(c,ek,f.id,l)}
 
 
+</script>
+<script>
+/* self-update: checks for a newer build; reloads only on the home screen so nothing typed is lost */
+(()=>{const mine=(document.querySelector('meta[name="preload-build"]')||{}).content;let pending=false;
+const home=()=>location.hash===""||location.hash==="#/";
+const go=()=>{if(home())location.reload();else pending=true};
+async function check(){try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/name="preload-build" content="(\d+)"/);if(m&&mine&&m[1]!==mine)go()}catch(e){}}
+addEventListener("hashchange",()=>{if(pending&&home())location.reload()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
+setInterval(check,180000);setTimeout(check,4000);})();
 </script>
 </body>
 </html>
