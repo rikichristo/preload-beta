@@ -319,6 +319,30 @@ header.top{border-bottom:1px solid var(--line2)}
 .chips button[data-v="Wet"],.tag[data-v="Wet"]{border:2px solid #1F6FE0}
 [data-v="Super Soft"]{border:2px solid #7B3FBF!important}[data-v="Wet"]{border:2px solid #1F6FE0!important}
 footer{color:var(--faint)}
+/* sessions as folders, runs inside */
+.sfolds{display:grid;gap:14px}
+.sfold{display:grid;gap:10px;border:1px solid var(--line2);border-top:4px solid var(--c,var(--line2));border-radius:16px;padding:14px;background:var(--bg)}
+.sfold.live{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent)}
+.sf-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.sf-h b{font-weight:800;font-size:1.08rem;display:block}.sf-h small{color:var(--muted);font-size:.82rem}
+.sf-t{text-align:right;display:grid}.sf-t b{font-family:var(--mono);font-weight:600;font-size:1rem}
+.sf-add{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;background:var(--panel)!important;color:var(--ink)!important;border:1.5px dashed var(--gold)!important;font-weight:800;font-size:1rem}
+.sf-add small{font-weight:600;color:var(--muted);font-size:.8rem}
+.sf-add:hover{background:#F6F1E4!important}
+.chip.warn{border-color:var(--warn);color:var(--warn)}
+/* run set-up and radio */
+.runset{border:1.5px solid var(--line2);border-radius:16px;padding:14px;background:var(--panel)}.runset.need{border-color:var(--gold);background:#FBF8F1}
+.runset small{color:var(--muted)}.runset.ok small{color:var(--ok);font-weight:600}
+.rs-row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center;padding-top:10px}
+.rs-l{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rs-o{display:flex;flex-wrap:wrap;gap:8px}
+.rs-b{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;font-size:.95rem;min-height:46px;padding:8px 16px;border-radius:999px;background:var(--panel);color:var(--ink);border:1.5px solid var(--line2);cursor:pointer}
+.rs-b[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rs-b.good[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}.rs-b.bad[aria-pressed="true"]{background:var(--bad);border-color:var(--bad)}
+.tdot{width:16px;height:16px;border-radius:50%;background:#141414;box-shadow:inset 0 0 0 3px var(--tc,#999),0 0 0 1px #141414}
+.tdot[data-c="Super Soft"]{--tc:#7B3FBF}.tdot[data-c="Soft"]{--tc:#E10600}.tdot[data-c="Medium"]{--tc:#F2C200}.tdot[data-c="Hard"]{--tc:#FFFFFF}.tdot[data-c="Wet"]{--tc:#1F6FE0}
+.res3.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.radio-issue{display:grid;gap:6px;margin-top:10px}.radio-issue span{font-size:.82rem;font-weight:700;color:var(--bad)}
+@media(max-width:520px){.rs-row{grid-template-columns:1fr;gap:6px}}
 /* event brief session rows: white card, clear title, session colour on the left */
 .eitem{background:var(--panel);border:1px solid var(--line2);border-left:6px solid var(--c);border-radius:16px;padding:14px 16px;box-shadow:0 1px 0 rgba(31,31,33,.03),0 8px 20px -18px rgba(31,31,33,.4);transition:border-color .15s,box-shadow .15s}
 .eitem:hover{border-color:var(--gold);border-left-color:var(--c);box-shadow:0 10px 24px -16px rgba(31,31,33,.45)}
@@ -428,10 +452,11 @@ const FIELDS = {
     {t:"scale", id:"energy", l:"Sleep, food and energy this week (1–10)"},
   ],
   event: [
-    {t:"result", id:"result", l:"Result"},
-    {t:"wx", id:"wx", l:"Weather"},
+    {t:"runset", id:"runset", l:"This run"},
+    {t:"lap", id:"lap", l:"Best lap this run"},
+    {t:"radio", id:"radio", l:"Radio"},
     {t:"weight", id:"wt", l:"Driver weight", h:"Weigh in before the session and again straight after. Tap a box and scroll."},
-    {t:"pickers", id:"pick", l:"Quick tags", h:"Run, tyres, how it felt, corners. Tap, then Done."},
+    {t:"pickers", id:"pick", l:"Quick tags", h:"How it felt and where on track. Tap, then Done."},
     {t:"scale", id:"drive", l:"My driving performance (1–10)"},
     {t:"scale", id:"carperf", l:"Car performance (1–10)"},
     {t:"long", id:"warm", l:"Tyre warming", h:"Procedure, which axle, in for Sector 1?"},
@@ -443,7 +468,8 @@ const FIELDS = {
     {t:"long", id:"improve", l:"Driving improvements", h:"What could you have done better?"},
     {t:"long", id:"problem", l:"Biggest problem for lap time", h:"The one thing costing the most time: where on track, and why."},
     {t:"long", id:"strong", l:"Strong car points", h:"What the car does well, and where you can attack with it."},
-    {t:"long", id:"other", l:"Other session comments", h:"Reliability issues."},
+    {t:"long", id:"other", l:"Other comments", h:"Reliability issues."},
+    {t:"wx", id:"wx", l:"Weather"},
   ],
   post: [
     {t:"summary", id:"summary", l:"Sessions"},
@@ -463,7 +489,7 @@ const FIELDS = {
   ],
 };
 
-const TAG_GROUPS=[["Quick verdict",["Good","Bad","Check Data for Answers"]],["Tyre set",["New","Scrubbed","Used","Super Soft","Soft","Medium","Hard","Wet"]],["Corner phase",["Entry","Mid","Exit"]],["Car",["Braking","Lock Up","Traction","Balance","Tyres","Tyre Warm-up"]],["The lap",["Great Lap","Mistake","Traffic","Aborted Lap"]],["Body & energy · for Noel",["Felt Strong","Good Energy","Neck Pain","Leg Pain","Back Pain","Arms / Shoulders","Low Brake Pressure","Grip Strength","Fatigue","Mental Fatigue","Lost Focus","Hot in Car","Thirsty","Hungry","Need More Snacks","Headache","Stomach Issue"]],["Simulator",["Practice on Sim","Sim Correlation","Sim Setup"]],["Me",["Feeling","Mindset","Question for engineer"]]];
+const TAG_GROUPS=[["Quick verdict",["Good","Bad","Check Data for Answers"]],["Corner phase",["Entry","Mid","Exit"]],["Car",["Braking","Lock Up","Traction","Balance","Tyres","Tyre Warm-up"]],["The lap",["Great Lap","Mistake","Traffic","Aborted Lap"]],["Body & energy · for Noel",["Felt Strong","Good Energy","Neck Pain","Leg Pain","Back Pain","Arms / Shoulders","Low Brake Pressure","Grip Strength","Fatigue","Mental Fatigue","Lost Focus","Hot in Car","Thirsty","Hungry","Need More Snacks","Headache","Stomach Issue"]],["Simulator",["Practice on Sim","Sim Correlation","Sim Setup"]],["Me",["Feeling","Mindset","Question for engineer"]]];
 const SEQ=[["O","Out"],["W","Warm"],["P","Push"],["C","Cool"],["A","Abort"],["I","In"]];
 const RTYPE={perf:"Performance run",race:"Race run"};
 const turnsOf=e=>{const m=String(e.track_info||"").match(/(\d+)\s*turns/);return m?+m[1]:0};
@@ -668,8 +694,8 @@ function fieldHTML0(f,data,ctx){
       if(o==="run") panel=`<div class="panel"><div class="g"><h5>Run</h5><div class="w runs">${[1,2,3,4,5,6,7,8].map(n=>`<button type="button" data-act="pset" data-f="${P}run" data-v="${n}" aria-pressed="${run===n}">Run ${n}</button>`).join("")}</div></div><div class="g"><h5>Type of run</h5><div class="w">${Object.entries(RTYPE).map(([k,l])=>`<button type="button" data-act="psetk" data-f="${P}rtype" data-v="${k}" aria-pressed="${rt===k}">${l}</button>`).join("")}</div></div><div class="foot2"><span></span><span style="display:flex;gap:6px"><button type="button" class="btn sm" data-act="popen" data-p="${P}" data-v="tags">Tags →</button>${done}</span></div></div>`;
       if(o==="tags") panel=`<div class="panel">${TAG_GROUPS.map(([h,L])=>`<div class="g"><h5>${esc(h)}</h5><div class="w">${L.map(t=>`<button type="button" data-act="toggle" data-f="${P}tags" data-v="${esc(t)}" aria-pressed="${tags.includes(t)}">${esc(t)}</button>`).join("")}</div></div>`).join("")}<div class="foot2"><span class="muted" style="font-size:.78rem">Pick as many as you like</span><span style="display:flex;gap:6px">${nT?`<button type="button" class="btn sm" data-act="popen" data-p="${P}" data-v="turns">Corners →</button>`:""}<button type="button" class="btn sm primary" data-act="popen" data-p="${P}" data-v="">Done${tags.length?" · "+tags.length:""}</button></span></div></div>`;
       if(o==="turns") panel=`<div class="panel"><div class="w turns"><button type="button" class="all" data-act="pallc" data-f="${P}" aria-pressed="${!!allc}">All corners</button>${Array.from({length:nT},(_,i)=>i+1).map(n=>`<button type="button" data-act="pturn" data-f="${P}" data-v="${n}" aria-pressed="${!allc&&turns.includes(n)}">T${n}</button>`).join("")}</div><div class="foot2"><span></span>${done}</div></div>`;
-      const chosen=[rv,...cs,...tags].filter(Boolean);
-      return `<div class="q"><div class="lbl">${esc(f.l)}</div>${f.h?`<small>${esc(f.h)}</small>`:""}<div class="pick">${btn("run",rv||"Run",0)}${btn("tags","Tags",tags.length)}${nT?btn("turns","Corners",cs.length):""}</div>${chosen.length?`<div class="chosen">${chosen.map(c=>`<span class="tag" data-v="${esc(c)}">${esc(c)}</span>`).join("")}</div>`:""}${panel}</div>`; }
+      const chosen=[...cs,...tags].filter(Boolean);
+      return `<div class="q"><div class="lbl">${esc(f.l)}</div>${f.h?`<small>${esc(f.h)}</small>`:""}<div class="pick">${btn("tags","Tags",tags.length)}${nT?btn("turns","Corners",cs.length):""}</div>${chosen.length?`<div class="chosen">${chosen.map(c=>`<span class="tag" data-v="${esc(c)}">${esc(c)}</span>`).join("")}</div>`:""}${panel}</div>`; }
     case "wx": { const w=getP(data,"wx"), k=(P.match(/^s\.([^.]+)\./)||[])[1]||"";
       return `<div class="q"><div class="lbl">${esc(f.l)}</div><div class="wxline" data-wx="${esc(k)}">${w?wxLine(w)+(w.fc?" <small>(forecast)</small>":""):ctx.e&&ctx.e.lat!=null?`<span class="muted">Logs itself on the day of the session.</span>`:`<span class="muted">No location for this event.</span>`}</div><label class="tt"><span>Track temp °C</span><input type="text" id="f-${P}track_t" data-f="${P}track_t" value="${esc(getP(data,"track_t")||"")}" inputmode="decimal" placeholder="e.g. 24"></label></div>`; }
     case "weight": { const pre=getP(data,"wt_pre"), post=getP(data,"wt_post"), base=lastWeight(ctx)||70;
@@ -687,8 +713,8 @@ function fieldHTML0(f,data,ctx){
       return `<div class="q">${head}<div class="carry">${L.map(it=>`<div class="ci"><div class="t"><span>${esc(it.label)} · from ${esc(it.from)}</span>${esc(it.text)}</div><div class="opts">${[["done","Worked on it"],["part","Partly"],["not","Not yet"]].map(([k,l])=>`<button type="button" data-act="setkey" data-f="carry.${it.key}" data-v="${k}" aria-pressed="${st[it.key]===k}">${l}</button>`).join("")}</div></div>`).join("")}</div></div>`; }
     case "goalrev": { const pre=brief(ctx.e.id,ctx.d.id,"pre").data||{}, G=(pre.goals||[]).filter(x=>x&&x.trim()); if(!G.length) return ""; const st=v||{};
       return `<div class="q">${head}<div class="carry">${G.map((g,i)=>`<div class="ci"><div class="t">${esc(g)}</div><div class="opts">${[["done","Achieved"],["part","Partly"],["not","Not this time"]].map(([k,l])=>`<button type="button" data-act="setkey" data-f="goalrev.${i}" data-v="${k}" aria-pressed="${st[i]===k}">${l}</button>`).join("")}</div></div>`).join("")}</div></div>`; }
-    case "summary": { const EB=brief(ctx.e.id,ctx.d.id,"event").data||{}, rows=evEntries(EB,ctx.e).map(x=>({s:{label:x.label},x:x.f,t:x.sk?tRow(ctx.e.id,x.sk,ctx.d):null})).filter(r=>Object.keys(r.x).length);
-      if(!rows.length) return ""; return `<div class="q">${head}<small>From your Event Brief.</small><div class="summary"><table><thead><tr><th>Session</th><th>Lap time</th><th>Gap</th><th>Pos</th><th>Drive / Car</th><th>Weight</th><th>Tyres</th><th>Biggest problem</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.label)}</td><td>${esc(r.x.laptime||r.x.best||(r.t&&r.t.best)||"–")}</td><td>${esc(r.x.gap||"")}</td><td>${esc(r.x.pos||"")}</td><td>${r.x.drive||r.x.carperf?esc((r.x.drive||"–")+" / "+(r.x.carperf||"–")):""}</td><td>${r.x.wt_pre!=null||r.x.wt_post!=null?esc([r.x.wt_pre,r.x.wt_post].map(v=>v!=null?(+v).toFixed(1):"–").join(" → ")):""}</td><td>${esc([...(r.x.tyres||[]),...(r.x.tags||[]).filter(t=>["New","Scrubbed","Used","Super Soft","Soft","Medium","Hard"].includes(t))].join(" "))}</td><td>${esc(r.x.problem||"")}</td></tr>`).join("")}</tbody></table></div></div>`; }
+    case "summary": { const EB=brief(ctx.e.id,ctx.d.id,"event").data||{}, rows=evEntries(EB,ctx.e).map(x=>({s:{label:x.label},x:x.f,t:x.sk&&!x.run?tRow(ctx.e.id,x.sk,ctx.d):null})).filter(r=>Object.keys(r.x).length);
+      if(!rows.length) return ""; return `<div class="q">${head}<small>From your Event Brief.</small><div class="summary"><table><thead><tr><th>Run</th><th>Lap time</th><th>Gap</th><th>Pos</th><th>Drive / Car</th><th>Weight</th><th>Tyres</th><th>Biggest problem</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.s.label)}</td><td>${esc(r.x.laptime||r.x.best||(r.t&&r.t.best)||"–")}</td><td>${esc(r.x.gap||"")}</td><td>${esc(r.x.pos||"")}</td><td>${r.x.drive||r.x.carperf?esc((r.x.drive||"–")+" / "+(r.x.carperf||"–")):""}</td><td>${r.x.wt_pre!=null||r.x.wt_post!=null?esc([r.x.wt_pre,r.x.wt_post].map(v=>v!=null?(+v).toFixed(1):"–").join(" → ")):""}</td><td>${esc([r.x.cmp,r.x.tset&&TSETL[r.x.tset],r.x.rtype&&(r.x.rtype==="perf"?"Perf":"Race")].filter(Boolean).join(" · "))}</td><td>${esc(r.x.problem||"")}</td></tr>`).join("")}</tbody></table></div></div>`; }
   }
   return "";
 }
@@ -736,19 +762,15 @@ function renderBrief(evId,drvId,kind,entry){
   if(kind==="event"){
     if(entry){ one=evEntries(data,e,b).find(x=>x.k===decodeURIComponent(entry));
       if(!one){ location.hash=`#/b/${evId}/${drvId}/event`; return; }
-      const C=compsOf(ctx);
-      if(!isEng()&&C.length===1&&!one.f.tyauto){ const tgt=(data.s=data.s||{})[one.k]=(data.s[one.k]||{}), tg=tgt.tags||[];
-        if(!tg.some(t=>["Super Soft","Soft","Medium","Hard","Wet"].includes(t))) tgt.tags=[...tg,C[0]]; tgt.tyauto=true; one.f=tgt; queueSave(key,300); }
-      const first=evEntries(data,e,b).find(x=>x.sk===one.sk), T=one.sk&&first&&first.k===one.k?tRow(e.id,one.sk,d):null;
-      if(T&&!isEng()){ const tgt=(data.s=data.s||{})[one.k]=(data.s[one.k]||{}); let ch=false; [["laptime",T.best],["gap",T.gap||(T.pos===1?"Fastest":"")],["pos",T.pos?"P"+T.pos:""]].forEach(([k,v])=>{ if(v&&lapMs(T.best)&&!tgt[k]){ tgt[k]=v; ch=true; } }); if(ch){ one.f=tgt; queueSave(key,300); } }
-      body=`<div class="sec" style="--qc:var(--s2)">${FIELDS.event.map(f=>{const h=fieldHTML(f,one.f,{...ctx,key,t:T&&lapMs(T.best)?T:null,prefix:`s.${one.k}.`});return h?h+(f.t==="wx"?entryWindHolder(e,one.sk):"")+anAfter(f,ctx,one.k):""}).join("")+annotGeneral(ctx,one.k)}</div>`;
+      const T=one.sk?tRow(e.id,one.sk,d):null;
+      body=`<div class="sec" style="--qc:var(--s2)">${FIELDS.event.map(f=>{const h=fieldHTML(f,one.f,{...ctx,key,one,sessT:T&&lapMs(T.best)?T:null,t:null,prefix:`s.${one.k}.`});return h?h+(f.t==="wx"?entryWindHolder(e,one.sk):"")+anAfter(f,ctx,one.k):""}).join("")+annotGeneral(ctx,one.k)}</div>`;
     } else body=eventListHTML(e,d,key,data);
   } else body=FIELDS[kind].map(f=>{const h=fieldHTML(f,data,ctx);return h?h+anAfter(f,ctx,""):""}).join("")+annotGeneral(ctx,"");
   const sent=one?!!one.sent:b.status==="sent", sentAt=one?one.sent:b.sent_at;
-  $("#main").innerHTML=`<div class="noprint">${one?`<a class="link" href="#/b/${evId}/${drvId}/event">← All sessions</a>`:`<a class="link" href="#/">← ${esc(isStaff()?"All drivers":"My event")}</a>`}</div>
+  $("#main").innerHTML=`<div class="noprint">${one?`<a class="link" href="#/b/${evId}/${drvId}/event">← All runs</a>`:`<a class="link" href="#/">← ${esc(isStaff()?"All drivers":"My event")}</a>`}</div>
     ${evHead(e)}
     <div class="card" style="border-top:4px solid ${K.c}"><div class="card-h"><h2>${one?esc(one.label):K.title}</h2>${isStaff()?`<span class="eyebrow">#${esc(d.car_no)} ${esc(d.full_name)}</span>`:""}<div class="r noprint">${one?entryChip(one):kind==="event"?"":statusChip(b)}</div></div>
-      <p class="muted" style="margin:0;font-size:.9rem">${isEng()?`Written by ${esc(d.full_name.split(" ")[0])}. You can't change their answers; add a team note in gold under any of them.${kind==="event"&&!one?" Sessions show as Draft until they press Send.":""}`:kind==="pre"?"Short and in your own words. It saves as you type.":kind==="event"?(one?"The same questions as your engineer's debrief sheet. A line each is fine.":"One page per session, with the same questions as your engineer's debrief sheet. Add a session after each one, fill it in and send it."):"Simple and clear, in your own words. Your car, sim and next-event items carry into your next Pre-Event Brief."}</p>
+      <p class="muted" style="margin:0;font-size:.9rem">${isEng()?`Written by ${esc(d.full_name.split(" ")[0])}. You can't change their answers; add a team note in gold under any of them.${kind==="event"&&!one?" Sessions show as Draft until they press Send.":""}`:kind==="pre"?"Short and in your own words. It saves as you type.":kind==="event"?(one?"Run details first, then a line each is fine. Weather and wind are at the bottom.":"Each session is a folder. After every run, tap + Run: fill in the run details first, then the rest, and send it."):"Simple and clear, in your own words. Your car, sim and next-event items carry into your next Pre-Event Brief."}</p>
       ${isEng()?`<fieldset class="ro"><div class="form" id="form" data-key="${esc(key)}">${body}</div></fieldset>`:`<div class="form" id="form" data-key="${esc(key)}">${body}</div>`}
       ${kind==="event"&&!one||isEng()?"":`<div class="sendbox noprint">${sent?`<span class="ok">✓ Sent to ${esc(sentTo())} · ${esc(fmtWhen(sentAt))}</span><small class="muted">Change anything and press Send again.</small>`:`<small class="muted">Done? Press Send and ${esc(sentTo())} ${S.engNames?"have":"has"} it straight away.</small>`}
         <button class="btn primary big" data-act="send" data-k="${esc(key)}" ${one?`data-entry="${esc(one.k)}"`:""}>${sent?"Send again":"Send to "+esc(sentTo())}</button>
@@ -794,7 +816,7 @@ document.addEventListener("click",async ev=>{
   if(isEng()&&/^(eadd|eaddo|eaddx|sess)$/.test(a)) return;
   if(a==="eaddo"||a==="eaddx"){ const k2=(S.route.slice(1,3).join("|"))+"|event"; S.open[k2+"add"]=a==="eaddo"; route(); return; }
   if(a==="eadd"){ const [,ev,dr]=S.route, k2=bkey(ev,dr,"event"); if(!S.briefs[k2]) S.briefs[k2]=brief(ev,dr,"event"); const B2=S.briefs[k2], e=S.events.find(x=>x.id===ev);
-    B2.data.list=evEntries(B2.data,e,B2).map(({k,label,sk,sent})=>({k,label,sk,sent})); const ss=(e.sessions||[]).find(x=>x.key===b.dataset.v);
+    B2.data.list=evEntries(B2.data,e,B2).map(({k,label,sk,sent,run})=>({k,label,sk,sent,...(run?{run}:{})})); const ss=(e.sessions||[]).find(x=>x.key===b.dataset.v);
     const n=B2.data.list.filter(x=>x.sk===b.dataset.v).length, k="e"+Date.now().toString(36);
     const label=ss?(n?`${ss.label} · ${n+1}`:ss.label):`Extra run ${B2.data.list.filter(x=>!x.sk).length+1}`;
     B2.data.list.push({k,label,sk:b.dataset.v||""}); B2.data.s=B2.data.s||{}; B2.data.s[k]={}; S.open[k2+"add"]=false; queueSave(k2,0); location.hash=`#/b/${ev}/${dr}/event/${k}`; return; }
@@ -810,7 +832,7 @@ document.addEventListener("click",async ev=>{
   if(a==="setkey"){ const cur=getP(B.data,b.dataset.f); setP(B.data,b.dataset.f,cur===b.dataset.v?null:b.dataset.v); queueSave(key); route(); return; }
   if(a==="send"){ document.querySelectorAll("#form [data-f]").forEach(x=>{ if(x.matches("input,textarea")) setP(B.data,x.dataset.f,x.value); });
     const now=new Date().toISOString();
-    if(b.dataset.entry){ const e=S.events.find(x=>x.id===B.event_id); B.data.list=evEntries(B.data,e,B).map(({k,label,sk,sent})=>({k,label,sk,sent})); const it=B.data.list.find(x=>x.k===b.dataset.entry); if(it) it.sent=now; }
+    if(b.dataset.entry){ const e=S.events.find(x=>x.id===B.event_id); B.data.list=evEntries(B.data,e,B).map(({k,label,sk,sent,run})=>({k,label,sk,sent,...(run?{run}:{})})); const it=B.data.list.find(x=>x.k===b.dataset.entry); if(it) it.sent=now; }
     B.status="sent"; B.sent_at=now; clearTimeout(timers[key]); await flush(key);
     if($("#sync").classList.contains("bad")) toast("Couldn't send yet. It's kept on this phone; try again with signal."); else { toast("Sent to "+sentTo()+"."); route(); } return; }
 });
@@ -1283,8 +1305,6 @@ document.addEventListener("click",async ev=>{const b=ev.target.closest("[data-aa
 /* engineers read the driver's answers but can't change them; their own team-note controls stay live */
 function lockDriverInputs(){if(!isEng())return;document.querySelectorAll("#form input,#form textarea,#form select,#form button").forEach(el=>{if(el.closest(".anns")||el.closest(".phs .phm")||el.matches("[data-aact]"))return;el.disabled=true;el.classList.add("ro-in")})}
 
-function anAfter(f,c,ek){if(f.legacy||f.t==="summary"||f.t==="wx")return "";const l=typeof f.l==="function"?f.l(c):f.l;return annotHTML(c,ek,f.id,l)}
-
 /* ---------- Preload: wind on the circuit map (north-up, Yas Marina) ---------- */
 const TRACKMAP={yas:{"pts":[[-13.9,-102.8],[-4.0,-101.5],[5.9,-100.2],[15.9,-98.8],[25.8,-97.5],[35.7,-96.2],[45.6,-94.8],[55.5,-93.5],[65.4,-92.2],[75.3,-90.8],[85.2,-89.5],[95.1,-88.2],[105.0,-86.8],[115.0,-85.5],[124.9,-84.2],[134.8,-82.8],[144.7,-81.5],[154.6,-80.2],[164.5,-78.8],[174.4,-77.5],[184.3,-76.1],[194.2,-74.8],[204.2,-73.5],[214.1,-72.1],[224.0,-70.8],[233.5,-68.0],[241.9,-63.0],[248.6,-55.6],[252.9,-46.6],[255.2,-37.1],[255.4,-27.2],[252.9,-17.5],[250.6,-7.7],[248.3,2.0],[246.0,11.7],[243.7,21.5],[241.4,31.2],[239.1,40.9],[236.8,50.6],[234.5,60.4],[232.2,70.1],[229.9,79.8],[227.6,89.6],[225.3,99.3],[222.9,109.0],[220.6,118.8],[218.3,128.5],[216.0,138.2],[213.6,147.9],[210.1,157.3],[206.1,166.4],[200.4,174.6],[193.5,181.7],[185.8,188.1],[177.2,193.1],[168.1,197.1],[158.5,200.1],[149.0,203.0],[139.4,206.0],[129.9,208.9],[120.3,211.9],[110.8,214.8],[101.3,218.1],[92.4,222.6],[83.4,227.1],[74.9,232.3],[66.7,237.9],[59.0,244.2],[51.7,251.1],[44.8,258.3],[38.3,265.9],[32.1,273.8],[26.9,282.2],[23.0,291.4],[19.1,300.6],[16.6,310.3],[14.6,320.1],[14.1,330.0],[13.9,340.0],[15.2,349.9],[16.9,359.8],[18.9,369.5],[21.8,379.1],[24.8,388.7],[27.4,398.3],[30.0,408.0],[32.5,417.6],[35.0,427.3],[37.6,437.0],[40.1,446.7],[42.7,456.3],[43.9,466.3],[45.1,476.2],[46.4,486.1],[47.6,496.0],[48.7,506.0],[48.8,516.0],[49.0,526.0],[49.2,536.0],[48.4,545.9],[47.4,555.9],[46.4,565.8],[45.2,575.7],[43.9,585.7],[42.7,595.6],[41.5,605.5],[40.3,615.4],[39.0,625.4],[37.8,635.3],[36.6,645.2],[35.3,655.1],[34.1,665.0],[32.9,675.0],[31.7,684.9],[30.4,694.8],[29.2,704.7],[28.0,714.7],[26.7,724.6],[25.4,734.5],[24.1,744.4],[22.8,754.3],[21.5,764.2],[20.2,774.2],[18.9,784.1],[17.6,794.0],[16.3,803.9],[15.0,813.8],[12.9,823.6],[10.4,833.3],[4.6,841.3],[-2.8,848.0],[-10.8,853.8],[-20.5,856.2],[-30.4,855.9],[-39.8,852.8],[-47.4,846.5],[-52.9,838.2],[-57.3,829.2],[-60.5,819.8],[-63.7,810.3],[-67.0,800.8],[-70.2,791.3],[-73.0,781.8],[-75.2,772.0],[-77.3,762.3],[-79.5,752.5],[-81.7,742.7],[-83.9,733.0],[-86.0,723.2],[-89.1,713.7],[-92.3,704.2],[-95.5,694.7],[-98.7,685.3],[-101.9,675.8],[-105.1,666.3],[-108.3,656.8],[-111.5,647.4],[-114.7,637.9],[-117.9,628.4],[-121.1,618.9],[-124.3,609.5],[-127.5,600.0],[-130.7,590.5],[-133.9,581.0],[-137.1,571.6],[-140.3,562.1],[-143.4,552.6],[-146.6,543.1],[-149.8,533.7],[-153.0,524.2],[-156.2,514.7],[-159.4,505.2],[-162.6,495.8],[-165.8,486.3],[-169.0,476.8],[-172.2,467.3],[-175.4,457.9],[-178.6,448.4],[-181.8,438.9],[-185.0,429.5],[-188.2,420.0],[-191.4,410.5],[-194.6,401.0],[-197.8,391.6],[-201.0,382.1],[-204.2,372.6],[-207.4,363.1],[-210.7,353.7],[-213.9,344.2],[-217.1,334.7],[-220.3,325.3],[-223.5,315.8],[-226.8,306.3],[-230.0,296.9],[-233.2,287.4],[-236.4,277.9],[-239.7,268.5],[-242.9,259.0],[-246.1,249.5],[-249.3,240.1],[-252.5,230.6],[-255.7,221.1],[-259.0,211.7],[-262.2,202.2],[-265.4,192.7],[-268.6,183.2],[-271.8,173.8],[-275.0,164.3],[-278.2,154.8],[-281.3,145.3],[-284.4,135.8],[-287.5,126.3],[-290.6,116.8],[-293.7,107.3],[-296.8,97.8],[-299.7,88.2],[-302.4,78.6],[-305.0,68.9],[-307.7,59.3],[-310.3,49.7],[-313.0,40.0],[-315.6,30.4],[-318.3,20.7],[-321.2,11.2],[-324.2,1.6],[-327.2,-7.9],[-330.2,-17.5],[-333.2,-27.0],[-336.2,-36.5],[-339.2,-46.1],[-342.2,-55.6],[-345.2,-65.1],[-348.2,-74.7],[-351.2,-84.2],[-354.3,-93.8],[-357.3,-103.3],[-360.3,-112.8],[-363.4,-122.3],[-366.5,-131.8],[-369.7,-141.3],[-372.8,-150.8],[-376.0,-160.3],[-379.2,-169.8],[-382.3,-179.3],[-385.5,-188.8],[-388.6,-198.2],[-391.8,-207.7],[-395.0,-217.2],[-398.1,-226.7],[-401.3,-236.2],[-404.8,-245.6],[-407.7,-255.0],[-407.6,-264.9],[-400.9,-271.3],[-390.9,-271.4],[-380.9,-270.2],[-371.0,-269.0],[-361.1,-267.9],[-351.1,-267.0],[-342.8,-270.6],[-338.0,-279.1],[-335.4,-288.8],[-332.8,-298.4],[-330.3,-308.1],[-327.7,-317.8],[-325.2,-327.4],[-322.6,-337.1],[-320.0,-346.8],[-317.5,-356.4],[-314.7,-366.0],[-311.6,-375.5],[-307.8,-384.8],[-304.1,-394.1],[-300.4,-403.4],[-296.1,-412.4],[-291.5,-421.3],[-286.9,-430.2],[-281.3,-438.4],[-275.6,-446.6],[-269.9,-454.9],[-264.2,-463.1],[-258.3,-471.2],[-251.8,-478.7],[-245.3,-486.3],[-238.7,-493.9],[-232.2,-501.4],[-225.0,-508.4],[-217.4,-514.9],[-209.8,-521.4],[-202.2,-527.9],[-194.6,-534.3],[-186.9,-540.7],[-179.0,-546.8],[-171.1,-553.0],[-163.3,-559.2],[-155.4,-565.4],[-147.5,-571.5],[-139.7,-577.7],[-131.8,-583.9],[-123.9,-590.0],[-116.0,-596.2],[-108.2,-602.4],[-100.3,-608.5],[-92.4,-614.7],[-84.6,-620.9],[-76.7,-627.0],[-68.8,-633.2],[-60.9,-639.4],[-53.1,-645.5],[-45.2,-651.7],[-37.3,-657.9],[-29.5,-664.1],[-21.7,-670.3],[-13.9,-676.6],[-6.1,-682.9],[1.7,-689.1],[9.5,-695.4],[17.6,-701.2],[25.8,-707.0],[33.9,-712.8],[42.2,-718.4],[50.6,-723.8],[59.0,-729.2],[67.4,-734.6],[75.9,-740.0],[84.5,-745.1],[93.1,-750.1],[101.8,-755.1],[110.5,-760.0],[119.5,-764.4],[128.5,-768.8],[137.5,-773.1],[146.5,-777.4],[155.5,-781.7],[164.6,-786.0],[173.7,-790.2],[182.8,-794.2],[191.9,-798.3],[201.1,-802.4],[210.2,-806.5],[219.3,-810.6],[228.3,-814.9],[237.4,-819.1],[246.4,-823.4],[255.5,-827.6],[264.5,-831.9],[273.6,-836.1],[282.7,-840.4],[291.8,-844.5],[301.1,-848.2],[310.3,-851.9],[319.6,-855.6],[329.6,-856.0],[339.5,-855.8],[349.3,-853.8],[358.9,-851.2],[367.6,-846.2],[375.9,-840.7],[383.1,-833.8],[388.9,-825.7],[393.3,-816.7],[396.7,-807.4],[399.2,-797.7],[400.8,-787.8],[399.9,-777.9],[398.8,-768.0],[396.1,-758.3],[392.6,-749.0],[388.3,-740.0],[382.8,-731.7],[375.8,-724.5],[368.3,-718.0],[359.9,-712.4],[351.1,-707.8],[342.0,-703.8],[332.1,-702.2],[322.2,-700.8],[312.3,-699.9],[302.3,-699.1],[292.3,-698.3],[282.4,-697.5],[272.4,-696.7],[262.4,-695.9],[252.5,-695.1],[242.5,-694.3],[232.5,-693.5],[222.5,-692.7],[212.6,-691.9],[202.6,-691.1],[192.6,-690.3],[182.7,-689.5],[172.7,-688.7],[162.7,-687.9],[152.8,-687.2],[142.8,-686.1],[132.9,-684.8],[123.1,-683.2],[113.4,-680.5],[104.4,-676.3],[95.9,-671.0],[87.4,-665.8],[78.9,-660.5],[70.4,-655.2],[61.9,-649.9],[53.4,-644.7],[44.9,-639.4],[36.4,-634.1],[28.0,-628.9],[19.5,-623.6],[11.2,-617.9],[4.0,-611.2],[-1.2,-602.7],[-4.9,-593.4],[-7.7,-583.9],[-9.8,-574.1],[-11.9,-564.3],[-14.0,-554.5],[-16.1,-544.7],[-18.2,-535.0],[-20.3,-525.2],[-22.4,-515.4],[-24.5,-505.6],[-26.6,-495.9],[-27.3,-486.1],[-22.8,-477.6],[-13.6,-474.2],[-3.7,-472.7],[6.2,-471.2],[16.1,-469.8],[25.9,-468.3],[35.8,-466.8],[45.7,-465.4],[55.6,-463.9],[65.3,-461.7],[74.4,-457.6],[82.0,-451.3],[87.2,-442.8],[90.0,-433.4],[90.9,-423.4],[90.9,-413.4],[90.9,-403.4],[91.0,-393.4],[91.0,-383.4],[91.0,-373.4],[91.1,-363.4],[90.3,-353.6],[86.0,-344.6],[79.3,-337.2],[70.2,-333.3],[60.5,-330.8],[50.7,-329.0],[40.8,-327.7],[30.8,-327.4],[20.8,-327.5],[10.9,-328.2],[0.9,-329.5],[-8.9,-331.1],[-18.8,-332.6],[-28.7,-334.1],[-38.6,-335.6],[-48.5,-337.1],[-58.4,-338.6],[-68.2,-340.1],[-78.1,-341.6],[-88.0,-343.1],[-97.9,-344.7],[-107.8,-346.2],[-117.7,-347.7],[-127.6,-349.2],[-137.4,-350.7],[-147.3,-352.2],[-157.3,-353.3],[-167.2,-353.8],[-177.2,-353.4],[-187.2,-352.4],[-197.0,-350.7],[-206.6,-348.0],[-215.1,-343.2],[-222.3,-336.2],[-228.7,-328.6],[-233.5,-319.8],[-238.4,-311.1],[-243.2,-302.3],[-248.1,-293.6],[-252.9,-284.8],[-257.8,-276.1],[-262.6,-267.4],[-267.5,-258.6],[-272.4,-249.9],[-277.7,-241.4],[-283.0,-232.9],[-288.3,-224.5],[-293.6,-216.0],[-297.8,-206.9],[-300.5,-197.3],[-302.5,-187.5],[-303.4,-177.6],[-303.5,-167.6],[-302.2,-157.7],[-297.6,-149.1],[-289.7,-143.4],[-280.0,-141.1],[-270.2,-139.4],[-260.3,-138.0],[-250.4,-136.6],[-240.5,-135.2],[-230.6,-133.7],[-220.7,-132.3],[-210.8,-130.9],[-200.9,-129.5],[-191.0,-128.1],[-181.1,-126.7],[-171.2,-125.3],[-161.3,-123.9],[-151.4,-122.4],[-141.5,-121.0],[-131.6,-119.6],[-121.7,-118.2],[-111.8,-116.8],[-101.9,-115.4],[-92.0,-114.0],[-82.1,-112.6],[-72.2,-111.1],[-62.3,-109.7],[-52.4,-108.3],[-42.5,-106.9],[-32.6,-105.5],[-22.7,-104.1]],"corners":{"1":[245.3,-59.4],"2":[197.3,178.5],"3":[51.7,251.1],"4":[16.6,310.3],"5":[-15.5,855.5],"6":[-400.9,-271.3],"7":[-339.6,-274.4],"8":[-300.4,-403.4],"9":[400.1,-792.8],"10":[118.2,-682.1],"11":[7.2,-614.9],"12":[-22.8,-477.6],"13":[78.5,-454.9],"14":[74.9,-335.1],"15":[-201.9,-349.5],"16":[-303.4,-172.6]},"straights":[["Main straight (T16\u2013T1)",82],["Back straight (T5\u2013T6)",198]],"sf":[-13.9,-102.8],"sfdir":82}};
 function trackMapFor(e){return e&&/yas/i.test((e.track||"")+" "+(e.location||""))?TRACKMAP.yas:null}
@@ -1324,6 +1344,55 @@ async function fillEntryWind(){const el=$("#entrywind");if(!el)return;const e=S.
   const v=await wxRange(e.lat,e.lon,e.date_from,e.date_to||e.date_from);const w=sessWx(v,e,s);if(!$("#entrywind"))return;
   el.innerHTML=w?`<div class="wh"><b>Wind · ${esc(s.label)}</b><span>${esc(s.time||"")} · ${s.date<=today()?"recorded":"forecast"}</span></div>${trackSVG(M,w)}${windSummary(M,w)}`:"";}
 function entryWindHolder(e,sk){return trackMapFor(e)&&sk&&e.lat!=null&&e.date_from<=addDays(today(),14)?`<div class="wcell entry" id="entrywind" data-ev="${e.id}" data-sk="${esc(sk)}"></div>`:""}
+
+/* ---------- Preload: runs inside each session ----------
+   The Event Brief shows every session of the event as a folder. The driver adds Run 1, Run 2… in order;
+   each run opens with its set-up (type, tyre set, compound), then best lap, radio, and the rest. */
+const RUNSET={rtype:[["perf","Performance"],["race","Race run"]],tset:[["new","New"],["fresh","Fresh"],["used","Used"]],cmp:["Super Soft","Soft","Medium","Hard","Wet"]};
+const TSETL={new:"New",fresh:"Fresh",used:"Used",scrub:"Fresh"};
+const runOK=f=>!!(f&&f.rtype&&f.tset&&f.cmp);
+function runInfo(f){return [f.cmp,f.tset&&TSETL[f.tset],f.rtype&&(f.rtype==="perf"?"Performance":"Race run"),f.laptime].filter(Boolean).join(" · ")}
+function runsOf(data,e,b,sk){return evEntries(data,e,b).filter(x=>(x.sk||"")===sk)}
+function nextRunNo(data,e,b,sk){return runsOf(data,e,b,sk).reduce((m,x)=>Math.max(m,+x.run||0),0)+1}
+function sessState(s){const tt=typeof sessTimes==="function"?sessTimes(s):null,now=new Date();if(!tt)return "";return tt.en<=now?"done":tt.st<=now?"live":"next"}
+
+const _fieldHTML=fieldHTML;
+fieldHTML=function(f,data,ctx){
+  const P=ctx.prefix||"";
+  if(f.t==="runset"){const one=ctx.one||{},need=!runOK(one.f);
+    const row=(lab,k,opts)=>`<div class="rs-row"><span class="rs-l">${lab}</span><div class="rs-o">${opts.map(o=>{const val=Array.isArray(o)?o[0]:o,lb=Array.isArray(o)?o[1]:o;return `<button type="button" class="rs-b${k==="cmp"?" cmp":""}" data-act="psetk" data-f="${P}${k}" data-v="${esc(val)}" data-c="${esc(val)}" aria-pressed="${(ctx.one&&ctx.one.f[k])===val}">${k==="cmp"?`<i class="tdot" data-c="${esc(val)}"></i>`:""}${esc(lb)}</button>`}).join("")}</div></div>`;
+    return `<div class="q runset ${need?"need":"ok"}"><div class="lbl">This run${one.run?` · Run ${one.run}`:""}</div><small>${need?"Fill these in first, straight after the run.":"✓ Run details in."}</small>
+      ${row("Type","rtype",RUNSET.rtype)}${row("Tyres","tset",RUNSET.tset)}${row("Compound","cmp",RUNSET.cmp)}</div>`}
+  if(f.t==="lap"){const T=ctx.sessT;
+    return `<div class="q"><div class="lbl">${esc(f.l)}</div>${T?`<small class="tsrc">Session (official): ${esc(T.best||"")}${T.pos?` · P${T.pos}${T.n?" of "+T.n:""}`:""}${T.laps?" · "+T.laps+" laps":""}</small>`:""}
+      <div class="res3 two"><label><span>Best lap</span><input type="text" id="f-${P}laptime" data-f="${P}laptime" value="${esc(getP(data,"laptime")||"")}" placeholder="1:38.456" inputmode="decimal"></label><label><span>Laps</span><input type="text" id="f-${P}laps" data-f="${P}laps" value="${esc(getP(data,"laps")||"")}" placeholder="8" inputmode="numeric"></label></div></div>`}
+  if(f.t==="radio"){const r=getP(data,"radio");
+    return `<div class="q radioq"><div class="lbl">${esc(f.l)}</div><div class="rs-o"><button type="button" class="rs-b good" data-act="psetk" data-f="${P}radio" data-v="good" aria-pressed="${r==="good"}">Good</button><button type="button" class="rs-b bad" data-act="psetk" data-f="${P}radio" data-v="bad" aria-pressed="${r==="bad"}">Bad</button></div>
+      ${r==="bad"?`<label class="radio-issue"><span>What was the issue?</span><textarea id="f-${P}radio_issue" data-f="${P}radio_issue" rows="2" placeholder="e.g. broken up on the back straight, couldn't hear the delta calls">${esc(getP(data,"radio_issue")||"")}</textarea></label>`:""}</div>`}
+  return _fieldHTML(f,data,ctx);
+};
+
+eventListHTML=function(e,d,key,data){
+  const b=S.briefs[key],ses=e.sessions||[],staff=isStaff();
+  const runRow=x=>{const f=x.f,ok=runOK(f),info=runInfo(f);
+    return `<a class="eitem run" href="#/b/${e.id}/${d.id}/event/${encodeURIComponent(x.k)}" style="--c:var(--s${(ses.findIndex(y=>y.key===x.sk)%5+5)%5+1})"><span><b>${x.run?`Run ${x.run}`:x.sk?"Session notes":esc(x.label)}</b><small>${info?esc(info):x.run?"Run details not filled in yet":""}</small></span>${x.run&&!ok&&!x.sent?`<span class="chip warn">Fill in</span>`:entryChip(x)}</a>`};
+  const folders=ses.map((s,i)=>{const R=runsOf(data,e,b,s.key).sort((a,b)=>(+a.run||0)-(+b.run||0)),T=tRow(e.id,s.key,d),st=sessState(s),n=nextRunNo(data,e,b,s.key);
+    return `<section class="sfold ${st}" style="--c:var(--s${i%5+1})"><div class="sf-h"><span><b>${esc(s.label)}</b><small>${esc([s.date&&fmtDay(s.date),s.time].filter(Boolean).join(" · "))}${st==="live"?" · on track now":""}</small></span>
+      ${T&&lapMs(T.best)?`<span class="sf-t"><b>${esc(T.best)}</b><small>P${esc(T.pos)}${T.n?" of "+T.n:""}${T.laps?" · "+esc(T.laps)+" laps":""}</small></span>`:""}</div>
+      ${R.length?`<div class="elist">${R.map(runRow).join("")}</div>`:""}
+      ${staff?(R.length?"":`<small class="muted">No runs yet.</small>`):`<button class="btn sf-add noprint" data-act="eaddrun" data-v="${esc(s.key)}">+ Run ${n}</button>`}</section>`}).join("");
+  const extra=runsOf(data,e,b,"");
+  return `<div class="sfolds">${folders}${extra.length?`<section class="sfold"><div class="sf-h"><span><b>Other runs</b></span></div><div class="elist">${extra.map(runRow).join("")}</div></section>`:""}</div>`;
+};
+
+document.addEventListener("click",ev=>{const b=ev.target.closest('[data-act="eaddrun"]');if(!b)return;ev.preventDefault();ev.stopImmediatePropagation();if(isStaff())return;
+  const [,evId,dr]=S.route,k2=bkey(evId,dr,"event");if(!S.briefs[k2])S.briefs[k2]=brief(evId,dr,"event");const B2=S.briefs[k2],e=S.events.find(x=>x.id===evId),sk=b.dataset.v;
+  const ss=(e.sessions||[]).find(x=>x.key===sk);if(!ss)return;
+  B2.data.list=evEntries(B2.data,e,B2).map(({k,label,sk,sent,run})=>({k,label,sk,sent,...(run?{run}:{})}));
+  const n=nextRunNo(B2.data,e,B2,sk),k="e"+Date.now().toString(36);
+  B2.data.list.push({k,sk,run:n,label:`${ss.label} · Run ${n}`});B2.data.s=B2.data.s||{};B2.data.s[k]={};queueSave(k2,0);location.hash=`#/b/${evId}/${dr}/event/${k}`;},true);
+
+function anAfter(f,c,ek){if(f.legacy||f.t==="summary"||f.t==="wx"||f.t==="runset")return "";const l=typeof f.l==="function"?f.l(c):f.l;return annotHTML(c,ek,f.id,l)}
 
 
 </script>
